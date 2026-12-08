@@ -1,13 +1,10 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — Feature-Stand 08.12 live: Skins/Angry/Auto-Welle +
-  5. Runde: Gift/Prisma-Axolotls, Sonar-Ring, God-Rays, neue Musik,
-  Info-Modal, Mobile-Bottom-Sheet; Deploy ausstehend → siehe NEXT)
+- (keine Blocker — 5. Runde live: 4bb2004 deployed + verifiziert;
+  nächste Ideen frei)
 
 ## NEXT
-- Deploy der 5. Runde: commit + push → CF-Deployment abwarten und
-  Live-Marker prüfen (autoWave-Unlock, drawRangeRing, infoModal).
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
   (github.com/settings/tokens, Scope repo) und
   /opt/data/secrets/git-credentials ersetzen (danach `grep ghp_` asserten, D6).

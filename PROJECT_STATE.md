@@ -122,6 +122,14 @@ Alle Änderungen in index.html; node --check grün; browser-verifiziert
   ersetzen die Scheinwerfer-Keile. Vision: "sunlight filtering through
   water, soft edges, fade out gradually".
 
+## Verifiziert 08.12 (5. Runde — Deploy)
+- Push 77b1cd1..4bb2004 (5. Runde, 5 Dateien +339/−66).
+- CF-Deployment 9938bc08 (created 2026-12-08T18:35:18Z) → **success**.
+- Live-Site (83927 Bytes) enthält alle Marker: drawRangeRing, infoModal,
+  unlock:60/80/100, waterNote, beamWidth, poisonDps, actRow, neue
+  isLocked — gemessen per curl.
+- GET /api/scores ok (Danny L105, DNY L85, Idiot L21, …).
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
