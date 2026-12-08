@@ -185,6 +185,7 @@
   <div class="stat" id="boardBtn" title="Bestenliste anzeigen" style="cursor:pointer">🏆 <span class="btxt">Bestenliste</span></div>
   <div class="stat" id="sndBtn" title="Sound an/aus" style="cursor:pointer">🔊</div>
   <div class="stat" id="infoBtn" title="Spielhilfe" style="cursor:pointer">❓</div>
+  <div class="stat" id="newRunBtn" title="Neu starten (verwirft den gespeicherten Stand)" style="cursor:pointer">🔄</div>
   <div id="hint">Axolotl antippen/anklicken, dann auf eine freie Stelle tippen. Erneutes Antippen der Karte / Rechtsklick / Esc bricht ab. Fische, die das Korallenriff erreichen, kosten Leben!</div>
 </div>
 
@@ -208,7 +209,7 @@
 <div class="modal" id="nameModal">
   <div class="box">
     <h2>🌸 Wer sind wir hier? 🌸</h2>
-    <p>Gib deinen Namen an – er erscheint in der globalen Bestenliste!</p>
+    <p>Gib deinen Namen an – er erscheint in der globalen Bestenliste, und dein Spielstand wird geräteübergreifend gespeichert!</p>
     <input id="nameInput" type="text" maxlength="24" placeholder="Dein Name…" autocomplete="off">
     <button class="ok" id="nameOk">🫧 Los geht's!</button>
     <button class="skip" id="nameSkip" style="display:none">Später (ohne Namen spielen)</button>
@@ -259,6 +260,10 @@
     <div class="helpSec">
       <h3>🔓 Freischaltungen (wichtig!)</h3>
       <p>Gift ab <b>Welle 60</b>, Prisma ab <b>Welle 80</b> und Nacht ab <b>Welle 100</b> werden <b>nur für den laufenden Run</b> freigeschaltet. Startest du neu, sind sie wieder gesperrt – erreiche die Welle in einem Run, um das Axolotl dort zu benutzen.</p>
+    </div>
+    <div class="helpSec">
+      <h3>💾 Automatischer Spielstand</h3>
+      <p>Dein Fortschritt wird automatisch gespeichert: bei jedem wellenende, nach Upgrades/Käufen/Verkäufen und beim Verlassen der Seite. Mit dem <b>gleichen Namen</b> machst du auf jedem Gerät genau dort weiter, wo du aufgehört hast (mitten in einer Welle startet diese Welle nochmal). <b>🔄</b> in der Leiste startet einen neuen Lauf und verwirft den alten Stand. Bei Game Over beginnt der nächste Lauf automatisch frisch.</p>
     </div>
     <button class="ok" id="infoClose">Verstanden! 🌸</button>
   </div>
@@ -475,6 +480,7 @@ function endWave(){
   b.disabled=false; b.textContent='▶ Welle '+(round+1)+' starten'+((round+1)%10===0?' ⚠ BOSS':'');
   if(autoWave && !gameOver) autoNextIn=0.9; // auto mode: short break, then the next wave starts on its own (scales with game speed)
   updateHUD(); refreshCards();
+  saveGame(); // Zwischenstand sichern (Welle geschafft)
 }
 
 /* ================= Gegner ================= */
@@ -674,6 +680,7 @@ function doGameOver(){
   document.getElementById('ovText').textContent='Die Fische haben dich bei Welle '+round+' übermannt. Rekord: Welle '+best+'. Du warst fast ein echter Axolotl-Hüter!';
   ov.style.display='flex';
   submitScore();
+  clearSave(); // Run ist zu Ende — naechster Lauf fahrt frisch
 }
 
 /* ================= Highscore-System (global) ================= */
@@ -700,8 +707,11 @@ function closeNameModal(){ document.getElementById('nameModal').style.display='n
 document.getElementById('nameOk').onclick=function(){
   const v=document.getElementById('nameInput').value.trim().slice(0,24);
   if(!v){ document.getElementById('nameInput').focus(); return; }
+  const prev=getPlayerName();
   localStorage.setItem('axoTdName',v);
   closeNameModal();
+  if(prev&&prev!==v&&round>0&&!gameOver) saveGame(); // Stand folgt unter dem neuen Namen
+  loadSave();                                        // unter diesem Namen koennte ein Cloud-Stand liegen
   const f=nameOnOk; nameOnOk=null;
   if(f) f();
 };
@@ -709,6 +719,96 @@ document.getElementById('nameInput').addEventListener('keydown',function(ev){
   if(ev.key==='Enter') document.getElementById('nameOk').click();
 });
 document.getElementById('nameSkip').onclick=function(){ closeNameModal(); const f=nameOnOk; nameOnOk=null; if(f)f(); };
+
+/* ================= Spielstand speichern (Cloud, pro Name) =================
+   Der Stand laeuft unter dem Spielernamen in der Cloud (/api/save, KV) plus
+   lokalem Mirror fuer offline. Gespeichert wird bei wellenende, nach
+   Upgrades/Kaeufen/Verkaeufen und beim Verlassen der Seite. Beim oeffnen
+   wird der neuere Stand (Cloud vs. Mirror) wiederhergestellt. */
+const SAVE_API='/api/save';
+function serializeState(){
+  // nextRound = die Welle, die beim naechsten Mal gespielt wird:
+  // mitten in der Welle -> diese Welle nochmal; dazwischen -> naechste
+  return {
+    v:1, nextRound: waveActive? round : round+1,
+    money, lives, autoWave, speed,
+    towers:towers.map(t=>({type:t.type,x:Math.round(t.x),y:Math.round(t.y),aLvl:t.aLvl,bLvl:t.bLvl,spent:t.spent})),
+  };
+}
+function saveGame(force){
+  const name=getPlayerName();
+  if(!name||gameOver) return;
+  const st=serializeState(), ts=Date.now();
+  try{ localStorage.setItem('axoTdSaveLocal',JSON.stringify({name,ts,state:st})); }catch(e){}
+  const body=JSON.stringify({name,state:st,ts});
+  try{
+    if(force&&navigator.sendBeacon) navigator.sendBeacon(SAVE_API,new Blob([body],{type:'application/json'}));
+    else fetch(SAVE_API,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(function(){});
+  }catch(e){}
+}
+function clearSave(){
+  const name=getPlayerName();
+  try{ localStorage.removeItem('axoTdSaveLocal'); }catch(e){}
+  if(!name) return;
+  try{ fetch(SAVE_API,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,state:null,ts:Date.now()}),keepalive:true}).catch(function(){}); }catch(e){}
+}
+function restoreState(st){
+  round=Math.max(0,(st.nextRound|0)-1);
+  money=st.money|0; lives=st.lives|0;
+  best=+(localStorage.getItem('axoTdBest')||0);
+  towers=[]; enemies=[]; projectiles=[]; effects=[]; floats=[];
+  spawnQueue=[]; waveTime=0; waveActive=false; spawnAcc=0; autoNextIn=0;
+  placing=null; selected=null; gameOver=false;
+  speed=(st.speed===2||st.speed===3)?st.speed:1;
+  speedBtn.textContent='▶ '+speed+'x'; speedBtn.classList.toggle('fast',speed>1);
+  autoWave=!!st.autoWave;
+  localStorage.setItem('axoTdAuto',autoWave?'1':'0');
+  refreshAutoBtn();
+  for(const s of (st.towers||[])){
+    const d=TOWERS[s.type]; if(!d) continue;
+    const t={type:s.type,def:d,x:s.x,y:s.y,range:d.range,rate:d.rate,dmg:d.dmg,
+      slow:d.slow?d.slow.slice():null,slowDur:d.slowDur||1.6,chains:d.chains||0,splash:d.splash||0,
+      beamWidth:d.beamWidth||0,poisonDps:d.poisonDps||0,poisonDur:d.poisonDur||1,
+      cool:0,aLvl:0,bLvl:0,spent:(s.spent!=null?s.spent:d.cost),angle:-Math.PI/2,angry:false};
+    for(let i=1;i<=Math.min(3,s.aLvl|0);i++) d.applyA(t,i);
+    for(let i=1;i<=Math.min(3,s.bLvl|0);i++) d.applyB(t,i);
+    t.aLvl=Math.min(3,s.aLvl|0); t.bLvl=Math.min(3,s.bLvl|0);
+    towers.push(t);
+  }
+  const b=document.getElementById('startBtn');
+  b.disabled=false; b.textContent='▶ Welle '+(round+1)+' starten'+((round+1)%10===0?' ⚠ BOSS':'');
+  updateHUD(); refreshCards(); closePanel();
+  floats.push({x:W/2,y:H/2-70,txt:'💾 Willkommen zurück — Welle '+(round+1)+' steht bereit!',t:4,big:true,color:'#7de0ff'});
+  if(autoWave) autoNextIn=2.5; // Auto-Laeufe laufen nach kurzer Atempause selbst weiter
+}
+function loadSave(){
+  const name=getPlayerName();
+  if(!name) return;
+  let local=null;
+  try{ local=JSON.parse(localStorage.getItem('axoTdSaveLocal')||'null'); }catch(e){}
+  if(local&&local.name!==name) local=null;
+  const fresh=()=>(!waveActive&&round===0&&towers.length===0); // Spieler hat noch nicht angefangen
+  const apply=(rec)=>{
+    if(!rec||!rec.state||rec.state.v!==1||!((rec.state.nextRound|0)>0)) return false;
+    if(!fresh()) return false;
+    restoreState(rec.state);
+    return true;
+  };
+  fetch(SAVE_API+'?name='+encodeURIComponent(name)).then(r=>r.json()).then(res=>{
+    const cloud=(res&&res.ok&&res.state)?res:null;
+    if(cloud&&(!local||(cloud.ts||0)>=(local.ts||0))){
+      try{ localStorage.setItem('axoTdSaveLocal',JSON.stringify({name,ts:cloud.ts,state:cloud.state})); }catch(e){}
+      apply(cloud);
+    } else if(local&&apply(local)){
+      saveGame(); // offline gefunden -> zurueck in die Cloud synchronisieren
+    }
+  }).catch(function(){
+    if(local) apply(local);
+  });
+}
+window.addEventListener('pagehide',function(){ saveGame(true); });
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') saveGame(true); });
 
 function renderBoard(rows){
   const list=document.getElementById('boardList');
@@ -738,6 +838,19 @@ document.getElementById('boardBtn').onclick=openBoard;
 document.getElementById('boardClose').onclick=function(){ document.getElementById('boardModal').style.display='none'; };
 document.getElementById('infoBtn').onclick=function(){ document.getElementById('infoModal').style.display='flex'; };
 document.getElementById('infoClose').onclick=function(){ document.getElementById('infoModal').style.display='none'; };
+// Neu starten: einmal klicken = arms, zweiter Klick innerhalb 2,5 s = wirklich
+let newRunArm=0;
+document.getElementById('newRunBtn').onclick=function(){
+  const now=Date.now();
+  if(now-newRunArm<2500){
+    newRunArm=0; this.textContent='🔄';
+    clearSave(); reset();
+    floats.push({x:W/2,y:H/2-70,txt:'🔄 Neues Spiel angefangen — viel Erfolg!',t:2.5,big:true});
+  } else {
+    newRunArm=now; this.textContent='❓';
+    setTimeout(function(){ if(Date.now()-newRunArm>=2400) document.getElementById('newRunBtn').textContent='🔄'; },2600);
+  }
+};
 document.getElementById('boardRename').onclick=function(){
   document.getElementById('boardModal').style.display='none';
   askName(null,true);
@@ -930,19 +1043,19 @@ function renderPanel(){
     const c=d.A.costs[t.aLvl]; if(money<c) return;
     money-=c; t.spent+=c; t.aLvl++; d.applyA(t,t.aLvl);
     SFX.upgrade();
-    updateHUD(); refreshCards(); renderPanel();
+    updateHUD(); refreshCards(); renderPanel(); saveGame();
   };
   if(b) b.onclick=()=>{
     const c=d.B.costs[t.bLvl]; if(money<c) return;
     money-=c; t.spent+=c; t.bLvl++; d.applyB(t,t.bLvl);
     SFX.upgrade();
-    updateHUD(); refreshCards(); renderPanel();
+    updateHUD(); refreshCards(); renderPanel(); saveGame();
   };
   document.getElementById('sellBtn').onclick=()=>{
     SFX.sell();
     money+=Math.floor(t.spent*0.7);
     towers.splice(towers.indexOf(t),1);
-    closePanel(); updateHUD(); refreshCards();
+    closePanel(); updateHUD(); refreshCards(); saveGame();
   };
   document.getElementById('closeBtn').onclick=closePanel;
 }
@@ -2033,8 +2146,10 @@ function loop(now){
 buildCards();
 reset();
 requestAnimationFrame(loop);
-// Beim ersten Besuch (oder ohne gespeicherten Namen) zum Namensdialog
+// Beim ersten Besuch (oder ohne gespeicherten Namen) zum Namensdialog;
+// sonst den cloud-gespeicherten Spielstand anbieten
 if(!getPlayerName()) askName(null,true);
+else loadSave();
 </script>
 </body>
 </html>
