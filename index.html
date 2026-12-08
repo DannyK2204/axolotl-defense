@@ -1,0 +1,1557 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axolotl Defense – Unterwasser-Tower-Defense</title>
+<style>
+  :root{
+    --bg1:#04263e; --bg2:#063a5c; --panel:#0a2f4a; --panel2:#0d3a5c;
+    --sand:#e8d9a8; --accent:#5fd4ff; --pink:#f7a8c4; --good:#7de08a; --bad:#ff7d6e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:radial-gradient(1200px 700px at 50% -10%, #0a5a8a 0%, var(--bg2) 45%, var(--bg1) 100%);
+    min-height:100vh; color:#eaf6ff; font-family:'Segoe UI', system-ui, sans-serif;
+    display:flex; flex-direction:column; align-items:center; padding:10px; gap:8px;
+  }
+  h1{font-size:20px; letter-spacing:1px; text-shadow:0 2px 8px #003;}
+  h1 span{color:var(--pink);}
+  #topbar{
+    width:min(984px,98vw); display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    background:linear-gradient(#0d4066,#0a3252); border:1px solid #1b5f8f; border-radius:12px;
+    padding:8px 12px; font-size:15px;
+  }
+  .stat{display:flex; align-items:center; gap:6px; background:#08283f; padding:5px 10px; border-radius:8px; border:1px solid #164a71;}
+  .stat b{color:var(--accent); font-variant-numeric:tabular-nums;}
+  #livesVal{color:#ff9db0;}
+  #hint{margin-left:auto; font-size:12.5px; color:#9fc9e8; max-width:340px; text-align:right;}
+  #gamearea{position:relative; width:min(960px,98vw);}
+  canvas{
+    width:100%; display:block; border-radius:14px; border:2px solid #1b5f8f;
+    box-shadow:0 10px 40px rgba(0,10,30,.6); cursor:crosshair; background:#063a5c;
+    touch-action:none; -webkit-touch-callout:none;
+  }
+  *{-webkit-tap-highlight-color:transparent;}
+  #bottombar{
+    width:min(984px,98vw); display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;
+    background:linear-gradient(#0d4066,#0a3252); border:1px solid #1b5f8f; border-radius:12px; padding:10px;
+  }
+  .card{
+    flex:1 1 130px; background:var(--panel); border:2px solid #1b5f8f; border-radius:10px;
+    padding:8px; cursor:pointer; text-align:center; transition:transform .08s, border-color .08s;
+    user-select:none;
+  }
+  .card:hover{transform:translateY(-2px); border-color:var(--accent);}
+  .card.sel{border-color:var(--pink); background:#123c5e; box-shadow:0 0 14px #f7a8c455;}
+  .card.poor{opacity:.45; cursor:not-allowed;}
+  .card.locked{opacity:.55; cursor:not-allowed; border-style:dashed;}
+  .card.locked .ico{filter:grayscale(1);}
+  .card .nm{font-weight:700; font-size:13px;}
+  .card .cst{color:var(--accent); font-size:13px; margin-top:2px;}
+  .card .dsc{font-size:10.5px; color:#9fc9e8; margin-top:3px; line-height:1.25;}
+  .card .ico{font-size:22px;}
+  #startBtn{
+    flex:0 0 170px; font-size:16px; font-weight:800; border:none; border-radius:10px; cursor:pointer;
+    background:linear-gradient(#39b56b,#2a8f52); color:#fff; padding:10px;
+    box-shadow:0 4px 0 #1d6b3c; transition:transform .05s;
+  }
+  #startBtn:active{transform:translateY(2px); box-shadow:0 2px 0 #1d6b3c;}
+  #startBtn:disabled{background:#3c5a70; box-shadow:0 4px 0 #2a4356; cursor:default; color:#bcd6e8;}
+  #speedBtn{
+    flex:0 0 76px; font-size:15px; font-weight:700; border:1px solid #1b5f8f; border-radius:10px;
+    background:var(--panel2); color:#eaf6ff; cursor:pointer;
+  }
+  #speedBtn.fast{background:#7a4bd0; border-color:#a97fff;}
+  #panel{
+    position:absolute; right:10px; top:10px; width:220px; background:#0a2f4aee; border:1px solid #2a7ab0;
+    border-radius:12px; padding:10px; font-size:13px; display:none; backdrop-filter:blur(4px);
+  }
+  #panel h3{font-size:14px; color:var(--pink); margin-bottom:4px;}
+  #panel .row{margin:6px 0; color:#cfe8f8; font-size:12px;}
+  #panel button{
+    width:100%; margin-top:6px; padding:7px; border:none; border-radius:8px; cursor:pointer;
+    font-weight:700; font-size:12.5px;
+  }
+  .buy{background:#2a8f52; color:#fff;}
+  .buy:disabled{background:#3c5a70; color:#9db8ca; cursor:default;}
+  .sell{background:#8f3a2a; color:#fff;}
+  .close{background:#33597a; color:#dcecf8;}
+  #overlay{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:#03202fd9; border-radius:14px; flex-direction:column; gap:12px; text-align:center;
+  }
+  #overlay h2{font-size:34px; color:var(--pink); text-shadow:0 3px 12px #000;}
+  #overlay p{font-size:16px; color:#cfe8f8;}
+  #overlay button{
+    font-size:17px; font-weight:800; padding:10px 26px; border:none; border-radius:10px; cursor:pointer;
+    background:linear-gradient(#39b56b,#2a8f52); color:#fff;
+  }
+  .lv{display:inline-block; background:#12466e; border-radius:6px; padding:1px 6px; font-size:11px; color:#8fd4ff;}
+  /* ---------- Namenseingabe & Bestenliste ---------- */
+  .modal{
+    position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    background:#03202fdd; backdrop-filter:blur(3px); padding:12px;
+  }
+  .modal .box{
+    width:min(430px,94vw); background:linear-gradient(#0d4066,#0a3252); border:1px solid #2a7ab0;
+    border-radius:14px; padding:18px; text-align:center; box-shadow:0 14px 50px rgba(0,10,30,.7);
+  }
+  .modal h2{font-size:20px; color:var(--pink); margin-bottom:6px;}
+  .modal p{font-size:13px; color:#9fc9e8; margin-bottom:12px;}
+  .modal input{
+    width:100%; padding:11px 12px; font-size:16px; border-radius:9px; border:1px solid #2a7ab0;
+    background:#08283f; color:#eaf6ff; outline:none; text-align:center;
+  }
+  .modal input:focus{border-color:var(--accent);}
+  .modal .ok{
+    margin-top:12px; width:100%; font-size:16px; font-weight:800; padding:11px; border:none; border-radius:10px;
+    cursor:pointer; background:linear-gradient(#39b56b,#2a8f52); color:#fff; box-shadow:0 4px 0 #1d6b3c;
+  }
+  .modal .ok:active{transform:translateY(2px); box-shadow:0 2px 0 #1d6b3c;}
+  .modal .skip{margin-top:8px; background:none; border:none; color:#9fc9e8; font-size:12.5px; cursor:pointer; text-decoration:underline;}
+  #boardList{max-height:320px; overflow-y:auto; margin:4px 0 8px; text-align:left;}
+  .brow{
+    display:flex; align-items:center; gap:8px; background:#08283f; border:1px solid #164a71;
+    border-radius:8px; padding:7px 10px; margin:5px 0; font-size:14px;
+  }
+  .brow.me{border-color:var(--pink); background:#123c5e;}
+  .brow .brank{width:30px; text-align:center; font-weight:700; color:var(--accent); flex:0 0 auto;}
+  .brow .bname{flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .brow .blvl{color:var(--good); font-weight:700; flex:0 0 auto;}
+  .bload{color:#9fc9e8; font-size:13.5px; padding:14px 0; text-align:center;}
+  @media (max-width:700px){
+    .modal .box{padding:14px;}
+    .modal input{font-size:16px;}
+    .brow{font-size:13px; padding:6px 8px;}
+    #boardBtn .btxt{display:none;}
+  }
+  /* ---------- Smartphone / kleiner Screen ---------- */
+  @media (max-width:700px){
+    body{padding:4px; gap:5px;}
+    h1{font-size:15px;}
+    h1 small{display:none;}
+    #topbar{font-size:12px; gap:5px; padding:5px 6px; border-radius:9px;}
+    .stat{padding:4px 7px; gap:4px; border-radius:6px;}
+    #hint{display:none;}
+    #gamearea{width:99vw;}
+    canvas{border-radius:9px;}
+    #bottombar{padding:6px; gap:6px; border-radius:9px;}
+    #cards{gap:6px !important;}
+    .card{flex:1 1 44%; padding:7px 4px;}
+    .card .dsc{display:none;}
+    .card .ico{font-size:22px;}
+    .card .nm{font-size:12.5px;}
+    .card .cst{font-size:12.5px;}
+    #startBtn{flex:1 1 58%; font-size:15px; padding:12px;}
+    #speedBtn{flex:0 0 66px; font-size:14px;}
+    #panel{width:186px; right:4px; top:4px; padding:8px; font-size:13px;}
+    #panel h3{font-size:13px;}
+    #panel .row{font-size:12.5px; margin:5px 0;}
+    #panel button{padding:11px; font-size:14px;}
+    #overlay h2{font-size:24px;}
+    #overlay p{font-size:14px; padding:0 12px;}
+  }
+</style>
+</head>
+<body>
+<h1>🌸 AXOLOTL <span>DEFENSE</span> 🌸 <small style="font-size:12px;color:#9fc9e8">– Unterwasser-Tower-Defense im Bloons-Stil –</small></h1>
+
+<div id="topbar">
+  <div class="stat">🫧 Perlen: <b id="moneyVal">0</b></div>
+  <div class="stat">❤️ Leben: <b id="livesVal">0</b></div>
+  <div class="stat">🌊 Welle: <b id="roundVal">0</b></div>
+  <div class="stat">🏆 Rekord: <b id="bestVal">0</b></div>
+  <div class="stat" id="boardBtn" title="Bestenliste anzeigen" style="cursor:pointer">🏆 <span class="btxt">Bestenliste</span></div>
+  <div class="stat" id="sndBtn" title="Sound an/aus" style="cursor:pointer">🔊</div>
+  <div id="hint">Axolotl antippen/anklicken, dann auf eine freie Stelle tippen. Erneutes Antippen der Karte / Rechtsklick / Esc bricht ab. Fische, die das Korallenriff erreichen, kosten Leben!</div>
+</div>
+
+<div id="gamearea">
+  <canvas id="cv" width="960" height="640"></canvas>
+  <div id="panel"></div>
+  <div id="overlay">
+    <h2 id="ovTitle">Das Riff ist gefallen!</h2>
+    <p id="ovText"></p>
+    <button onclick="restart()">🔄 Nochmal spielen</button>
+  </div>
+</div>
+
+<div id="bottombar">
+  <div id="cards" style="display:flex;gap:8px;flex:1 1 auto;flex-wrap:wrap;"></div>
+  <button id="startBtn">▶ Welle 1 starten</button>
+  <button id="speedBtn" title="Spielgeschwindigkeit">▶ 1x</button>
+</div>
+
+<div class="modal" id="nameModal">
+  <div class="box">
+    <h2>🌸 Wer sind wir hier? 🌸</h2>
+    <p>Gib deinen Namen an – er erscheint in der globalen Bestenliste!</p>
+    <input id="nameInput" type="text" maxlength="24" placeholder="Dein Name…" autocomplete="off">
+    <button class="ok" id="nameOk">🫧 Los geht's!</button>
+    <button class="skip" id="nameSkip" style="display:none">Später (ohne Namen spielen)</button>
+  </div>
+</div>
+
+<div class="modal" id="boardModal">
+  <div class="box">
+    <h2>🏆 globale Bestenliste</h2>
+    <p>Die höchsten Wellen aller Axolotl-Hüter</p>
+    <div id="boardList"><div class="bload">Lade Bestenliste…</div></div>
+    <button class="skip" id="boardRename">✏️ Namen ändern</button>
+    <button class="ok" id="boardClose">Schließen</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= Grundlagen ================= */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = 960, H = 640;
+// High-DPI-Rendering: auf Smartphones/Retina schärfer zeichnen
+const DPR = Math.min(2, window.devicePixelRatio||1);
+cv.width = W*DPR; cv.height = H*DPR; ctx.scale(DPR,DPR);
+const PATH = [
+  {x:-50,y:140},{x:730,y:140},{x:730,y:310},{x:220,y:310},{x:220,y:500},{x:1010,y:500}
+];
+function distSeg(px,py,a,b){
+  const dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy;
+  let t = l2 ? ((px-a.x)*dx+(py-a.y)*dy)/l2 : 0;
+  t = Math.max(0,Math.min(1,t));
+  const x=a.x+dx*t, y=a.y+dy*t;
+  return Math.hypot(px-x,py-y);
+}
+function distPath(x,y){
+  let m=1e9;
+  for(let i=0;i<PATH.length-1;i++) m=Math.min(m,distSeg(x,y,PATH[i],PATH[i+1]));
+  return m;
+}
+function pathLen(){ let L=0; for(let i=0;i<PATH.length-1;i++) L+=Math.hypot(PATH[i+1].x-PATH[i].x,PATH[i+1].y-PATH[i].y); return L; }
+const TOTAL_LEN = pathLen();
+
+/* ================= Turm-Typen ================= */
+const TOWERS = {
+  bubble:{
+    name:'Blasen-Axolotl', ico:'🫧', cost:60, color:'#f7a8c4', proj:'#cdeeff', pspeed:430,
+    range:115, rate:2.4, dmg:1,
+    desc:'Schießt schnelle Blasen. Günstiger Klassiker.',
+    A:{name:'Harte Blasen', icon:'💪', costs:[70,180,420],
+       lvDesc:['Schaden 2','Schaden 4','Schaden 10']},
+    B:{name:'Blasenhagel', icon:'⚡', costs:[80,200,460],
+       lvDesc:['Tempo +40%','Tempo +80%','Tempo +130%']},
+    applyA:(t,l)=>{ t.dmg=[1,2,4,10][l]; },
+    applyB:(t,l)=>{ t.rate=[2.4,3.4,4.3,5.6][l]; },
+  },
+  ice:{
+    name:'Eis-Axolotl', ico:'❄️', cost:110, color:'#a8e4ff', proj:'#e6f9ff', pspeed:380,
+    range:105, rate:1.1, dmg:1, slow:[0.55,0.42,0.3,0.16],
+    desc:'Eiskristalle verlangsamen Fische stark.',
+    A:{name:'Gletschersplitter', icon:'💪', costs:[120,260,560],
+       lvDesc:['Schaden 2','Schaden 4','Schaden 12']},
+    B:{name:'Tiefkühlung', icon:'❄', costs:[130,280,600],
+       lvDesc:['Starke Verlangsamung','Noch stärker','Fast Stillstand']},
+    applyA:(t,l)=>{ t.dmg=[1,2,4,12][l]; },
+    applyB:(t,l)=>{ t.slow=[0.55,0.42,0.3,0.16].slice(); t.slowDur=[1.6,2.2,3,4.5][l]; t.range+= l*8; },
+  },
+  spark:{
+    name:'Licht-Axolotl', ico:'⚡', cost:190, color:'#ffe066', proj:'#fff3b0',
+    range:125, rate:0.9, dmg:3, chains:2,
+    desc:'Blitzkette springt auf mehrere Fische über.',
+    A:{name:'Hochspannung', icon:'💪', costs:[200,420,900],
+       lvDesc:['Schaden 5','Schaden 9','Schaden 22']},
+    B:{name:'Kettenblitz', icon:'🔗', costs:[220,460,980],
+       lvDesc:['3 Ketten','4 Ketten','6 Ketten + Reichweite']},
+    applyA:(t,l)=>{ t.dmg=[3,5,9,22][l]; },
+    applyB:(t,l)=>{ t.chains=[2,3,4,6][l]; if(l===3) t.range+=30; },
+  },
+  ink:{
+    name:'Tinten-Axolotl', ico:'🖤', cost:330, color:'#b48ae0', proj:'#5c4a78', pspeed:300,
+    range:135, rate:0.7, dmg:8, splash:55,
+    desc:'Tintenbomben mit Flächenschaden.',
+    A:{name:'Schwarze Löcher', icon:'💪', costs:[300,620,1300],
+       lvDesc:['Schaden 14','Schaden 26','Schaden 70']},
+    B:{name:'Große Tinte', icon:'💥', costs:[320,660,1400],
+       lvDesc:['Mehr Flächeneffekt','Noch größer','Riesen-Explosion']},
+    applyA:(t,l)=>{ t.dmg=[8,14,26,70][l]; },
+    applyB:(t,l)=>{ t.splash=[55,80,110,150][l]; t.rate=[0.7,0.8,0.9,1.1][l]; },
+  },
+  nacht:{
+    name:'Nacht-Axolotl', ico:'🌑', cost:500, color:'#4a3d6e', proj:'#8a6cff',
+    range:230, rate:0.15, dmg:25, blackhole:true,
+    desc:'🌑Unlock: Öffnet ein Schwarzes Loch – saugt ALLE Fische an und zerstört sie. Nur bei Welle 100!',
+    A:{name:'Void-Kraft', icon:'💪', costs:[400,850,1800],
+       lvDesc:['Schaden 50','Schaden 90','Schaden 160']},
+    B:{name:'Ereignishorizont', icon:'🌀', costs:[450,950,2000],
+       lvDesc:['Schneller (7s)','Noch schneller (5s)','Riesenhaft (3,5s) + mehr Reichweite']},
+    applyA:(t,l)=>{ t.dmg=[25,50,90,160][l]; },
+    applyB:(t,l)=>{ t.rate=[0.15,0.19,0.25,0.33][l]; if(l===3) t.range+=60; },
+  },
+};
+
+/* ================= Fisch-Typen ================= */
+const ETYPES = {
+  fish:   {name:'Grünkopf-Fisch',  r:11, color:'#7ec850', fin:'#4e9a34', speed:55,
+           hp:r=>1+(r-1)*1.05,  reward:1,  dmg:1},
+  goldfish:{name:'Goldfisch',      r:10, color:'#ffb347', fin:'#e07b1f', speed:100,
+           hp:r=>0.8+(r-1)*0.85, reward:1,  dmg:1, from:3},
+  puffer: {name:'Kugelfisch',      r:16, color:'#e8d44d', fin:'#b09a20', speed:36,
+           hp:r=>6+(r-1)*6,     reward:4,  dmg:3, from:6},
+  minnow: {name:'Elritzen-Schwarm',r:7,  color:'#9ad0ec', fin:'#5d94b8', speed:130,
+           hp:r=>0.7+(r-1)*0.5, reward:1,  dmg:1, from:10},
+  panzer: {name:'Panzerfisch',     r:13, color:'#6e8fa8', fin:'#41607a', speed:45,
+           armor:r=>Math.floor(r/10),
+           hp:r=>5+(r-1)*1.9,   reward:3,  dmg:2, from:12},
+  qualle: {name:'Quallenmine',     r:12, color:'#c48ae0', fin:'#9a5fc0', speed:40,
+           armor:r=>Math.floor(r/20),
+           hp:r=>8+(r-1)*4.5,    reward:4,  dmg:3, from:25},
+  schwert:{name:'Schwertfisch',    r:12, color:'#c0d7e8', fin:'#7fa3c0', speed:150,
+           hp:r=>2+(r-1)*1.0,   reward:2,  dmg:2, from:14},
+  shark:  {name:'Haifisch-Boss',   r:27, color:'#8a9bb0', fin:'#5d6f85', speed:30,
+           hp:r=>200*Math.pow(1.65,Math.floor(r/10)-1), reward:50, dmg:15, from:10, boss:true},
+};
+
+/* ================= Zustand ================= */
+let money, lives, round, best;
+let towers, enemies, projectiles, effects, floats;
+let spawnQueue, waveTime, waveActive, spawnAcc;
+let speed = 1, placing = null, selected = null, gameOver = false;
+let mouse = {x:-999, y:-999, inside:false};
+let time = 0;
+const deco = {
+  bubbles:Array.from({length:30},()=>({x:Math.random()*W,y:Math.random()*H,r:1.5+Math.random()*3.5,s:8+Math.random()*20,ph:Math.random()*7})),
+  weeds:Array.from({length:9},(_,i)=>({x:40+i*110+(i%3)*23, y:H-(i%2?8:30), h:40+((i*37)%50), ph:i})),
+  // Hintergrund-Quallen, die langsam aufsteigen (Parallaxe)
+  jellies:Array.from({length:3},(_,i)=>({x:130+i*320,y:120+i*160,r:11+i*3,s:4+i*2,ph:i*2.4,hue:i})),
+  // Kleine Fischschwärme als Silhouetten im Hintergrund
+  schools:[
+    {x:100,y:64,v:16,n:6,depth:0.5},
+    {x:620,y:575,v:-12,n:5,depth:0.7},
+  ],
+};
+
+function reset(){
+  money=650; lives=100; round=0;
+  best = +(localStorage.getItem('axoTdBest')||0);
+  towers=[]; enemies=[]; projectiles=[]; effects=[]; floats=[];
+  spawnQueue=[]; waveTime=0; waveActive=false; spawnAcc=0;
+  placing=null; selected=null; gameOver=false;
+  document.getElementById('overlay').style.display='none';
+  updateHUD(); refreshCards(); closePanel();
+}
+function restart(){ reset(); }
+
+/* ================= Wellen ================= */
+/* Schwierigkeit: moderater Midgame-Druck (ab Welle 15), starkes Endspiel (ab Welle 75).
+   So wird es nach Level 10 spürbar harder, aber Level 100 bleibt mit gutem Build schaffbar. */
+function waveHpMul(r){ return 1 + Math.max(0,r-15)*0.04 + Math.max(0,r-45)*0.02 + Math.max(0,r-75)*0.03; }
+function waveSpdMul(r){ return 1 + Math.max(0,r-20)*0.005; }
+function genWave(r){
+  const groups=[];
+  const fishN = 5+Math.floor(r*1.5);
+  groups.push({type:'fish', count:fishN, gap:Math.max(0.35,1.15-r*0.02), delay:0.5});
+  if(r>=3) groups.push({type:'goldfish', count:3+Math.floor(r*0.8), gap:0.55, delay:3});
+  if(r>=6) groups.push({type:'puffer', count:1+Math.floor(r*0.3), gap:1.7, delay:5});
+  if(r>=10) groups.push({type:'minnow', count:10+r*2, gap:0.18, delay:7});
+  if(r>=12) groups.push({type:'panzer', count:1+Math.floor(r*0.4), gap:1.4, delay:4});
+  if(r>=14) groups.push({type:'schwert', count:3+Math.floor(r*0.6), gap:0.55, delay:6});
+  if(r>=25) groups.push({type:'qualle', count:1+Math.floor(r*0.25), gap:1.6, delay:5});
+  if(r%10===0) groups.push({type:'shark', count:1+Math.floor(r/25), gap:6, delay:9});
+  const out=[];
+  for(const g of groups) for(let i=0;i<g.count;i++) out.push({t:g.delay+i*g.gap, type:g.type});
+  out.sort((a,b)=>a.t-b.t);
+  return out;
+}
+function startWave(){
+  if(waveActive||gameOver) return;
+  round++;
+  spawnQueue = genWave(round);
+  waveTime=0; waveActive=true; spawnAcc=0;
+  SFX.wave();
+  updateHUD(); refreshCards();
+  document.getElementById('startBtn').textContent='🌊 Welle '+round+' läuft…';
+  document.getElementById('startBtn').disabled=true;
+}
+function endWave(){
+  waveActive=false;
+  let bonus = 50 + round*10;
+  if(round%10===0) bonus += 100;
+  if(round%25===0) bonus += 150;
+  money += bonus;
+  SFX.coin();
+  floats.push({x:W/2,y:H/2-40,txt:'Welle geschafft! +'+bonus+' 🫧',t:2.4,big:true});
+  if(round>best){ best=round; localStorage.setItem('axoTdBest',best); submitScore(); }
+  if(round===100){
+    SFX.upgrade();
+    floats.push({x:W/2,y:H/2-90,txt:'🌑 NACHT-AXOLOTL FREIGESCHALTET! 🌑',t:5,big:true,color:'#c9b8ff'});
+  }
+  const b=document.getElementById('startBtn');
+  b.disabled=false; b.textContent='▶ Welle '+(round+1)+' starten'+((round+1)%10===0?' ⚠ BOSS':'');
+  updateHUD(); refreshCards();
+}
+
+/* ================= Gegner ================= */
+function spawnEnemy(type){
+  const d=ETYPES[type];
+  // Bossskaliert zusätzlich exponenziell – kein Wellen-Multiplier extra
+  const hp=Math.round(d.hp(round)*(d.boss?1:waveHpMul(round)));
+  enemies.push({
+    type, def:d, x:PATH[0].x, y:PATH[0].y, wp:1, traveled:0,
+    hp, maxhp:hp, slowT:0, slowF:1, spdMul:waveSpdMul(round),
+    armor:d.armor?d.armor(round):0,
+    wob:Math.random()*7,
+  });
+}
+function updateEnemies(dt){
+  for(let i=enemies.length-1;i>=0;i--){
+    const e=enemies[i];
+    if(e.slowT>0){ e.slowT-=dt; if(e.slowT<=0) e.slowF=1; }
+    let move = e.def.speed*(e.spdMul||1)*e.slowF*dt;
+    e.wob+=dt*6;
+    while(move>0 && e.wp<PATH.length){
+      const tgt=PATH[e.wp];
+      const dx=tgt.x-e.x, dy=tgt.y-e.y, dist=Math.hypot(dx,dy);
+      if(dist<=move){ e.x=tgt.x; e.y=tgt.y; e.traveled+=dist; move-=dist; e.wp++; }
+      else { e.x+=dx/dist*move; e.y+=dy/dist*move; e.traveled+=move; move=0; }
+    }
+    if(e.wp>=PATH.length){ // durchgeschlüpft
+      enemies.splice(i,1);
+      lives -= e.def.dmg;
+      SFX.leak();
+      floats.push({x:W-90,y:PATH[PATH.length-2].y-24,txt:'-'+e.def.dmg+' ❤️',t:1.4,color:'#ff8d7e'});
+      if(lives<=0){ lives=0; doGameOver(); }
+      updateHUD();
+    }
+  }
+}
+function damageEnemy(e,dmg,src){
+  e.hp-=Math.max(1,dmg-e.armor);
+  if(e.hp<=0 && !e.dead){
+    e.dead=true;
+    const idx=enemies.indexOf(e);
+    if(idx>=0) enemies.splice(idx,1);
+    const rw=e.def.reward;
+    money+=rw;
+    floats.push({x:e.x,y:e.y-14,txt:'+'+rw,t:1,color:'#aef2b5'});
+    effects.push({kind:'pop',x:e.x,y:e.y,t:0.35,r:e.def.r+8,color:e.def.color});
+    SFX.pop();
+    updateHUD(); refreshCards();
+  }
+}
+
+/* ================= Türme ================= */
+function canPlace(x,y){
+  if(x<24||x>W-24||y<24||y>H-24) return false;
+  if(distPath(x,y)<44) return false;
+  for(const t of towers) if(Math.hypot(t.x-x,t.y-y)<46) return false;
+  return true;
+}
+function placeTower(key,x,y){
+  const d=TOWERS[key];
+  if(money<d.cost) return;
+  money-=d.cost;
+  const t={
+    type:key, def:d, x, y, range:d.range, rate:d.rate, dmg:d.dmg,
+    slow:d.slow?d.slow.slice():null, slowDur:d.slowDur||1.6, chains:d.chains||0, splash:d.splash||0,
+    cool:0, aLvl:0, bLvl:0, spent:d.cost, angle:-Math.PI/2,
+  };
+  towers.push(t);
+  SFX.place();
+  updateHUD(); refreshCards();
+}
+function updateTowers(dt){
+  for(const t of towers){
+    t.cool-=dt;
+    // Ziel: am weitesten gekommener Feind in Reichweite
+    let target=null, bestTr=-1;
+    for(const e of enemies){
+      if(e.hp<=0) continue;
+      if(Math.hypot(e.x-t.x,e.y-t.y)<=t.range+e.def.r && e.traveled>bestTr){ bestTr=e.traveled; target=e; }
+    }
+    if(!target) continue;
+    t.angle=Math.atan2(target.y-t.y,target.x-t.x);
+    if(t.cool<=0){
+      t.cool=1/t.rate;
+      fire(t,target);
+    }
+  }
+}
+function fire(t,target){
+  if(t.type==='nacht'){
+    // SCHWARZES LOCH: alle Gegner im Umkreis werden angesaugt + massiv beschädigt
+    effects.push({kind:'blackhole',x:t.x,y:t.y,t:0.9,r:t.range});
+    // .slice() weil damageEnemy tote Gegner aus dem Live-Array entfernt (sonst würde der Loop überspringen)
+    for(const e of enemies.slice()){
+      if(e.hp<=0) continue;
+      const dd=Math.hypot(e.x-t.x,e.y-t.y);
+      if(dd<=t.range+e.def.r){
+        // Ansaug-Effekt: Gegner werden Richtung Axolotl gezogen + stark verlangsamt
+        const pull=0.28*(1-dd/(t.range+40));
+        e.x+=(t.x-e.x)*pull; e.y+=(t.y-e.y)*pull;
+        e.slowF=0.12; e.slowT=Math.max(e.slowT,1.5);
+        damageEnemy(e,t.dmg,t);
+      }
+    }
+    SFX.blackhole();
+    return;
+  }
+  if(t.type==='spark'){
+    // Sofortiger Kettenblitz
+    const pts=[{x:t.x,y:t.y}];
+    let cur=target, hits=new Set([target]);
+    const chainN=1+t.chains;
+    for(let c=0;c<chainN && cur;c++){
+      pts.push({x:cur.x,y:cur.y});
+      damageEnemy(cur,t.dmg,t);
+      let nx=null,nd=95;
+      for(const e of enemies){
+        if(hits.has(e)||e.hp<=0) continue;
+        const dd=Math.hypot(e.x-cur.x,e.y-cur.y);
+        if(dd<nd){ nd=dd; nx=e; }
+      }
+      if(nx){ hits.add(nx); cur=nx; } else cur=null;
+    }
+    effects.push({kind:'zap',pts,t:0.16});
+    SFX.zap();
+  } else {
+    SFX.shoot(t.type);
+    projectiles.push({
+      x:t.x, y:t.y, target, speed:t.def.pspeed||380, dmg:t.dmg,
+      kind:t.type, slow:t.slow?{f:Math.min.apply(null,t.slow),dur:t.slowDur}:null,
+      splash:t.splash, color:t.def.proj,
+    });
+  }
+}
+function updateProjectiles(dt){
+  for(let i=projectiles.length-1;i>=0;i--){
+    const p=projectiles[i];
+    const tgt=p.target;
+    const tx=tgt && !tgt.dead ? tgt.x : p.lastX ?? (p.lastX=tgt?tgt.x:p.x);
+    const ty=tgt && !tgt.dead ? tgt.y : p.lastY ?? (p.lastY=tgt?tgt.y:p.y);
+    const dx=tx-p.x, dy=ty-p.y, dist=Math.hypot(dx,dy);
+    const step=p.speed*dt;
+    if(dist<=step+((tgt&&!tgt.dead)?tgt.def.r:6)){
+      // Treffer
+      if(tgt && !tgt.dead){
+        if(p.splash){
+          effects.push({kind:'boom',x:tgt.x,y:tgt.y,t:0.3,r:p.splash});
+          for(const e of enemies.slice()) if(Math.hypot(e.x-tgt.x,e.y-tgt.y)<=p.splash+e.def.r) damageEnemy(e,p.dmg,p);
+        } else {
+          if(p.slow){ tgt.slowF=p.slow.f; tgt.slowT=Math.max(tgt.slowT,p.slow.dur); }
+          damageEnemy(tgt,p.dmg,p);
+        }
+      } else if(p.splash){
+        effects.push({kind:'boom',x:tx,y:ty,t:0.3,r:p.splash*0.7});
+        for(const e of enemies.slice()) if(Math.hypot(e.x-tx,e.y-ty)<=p.splash+e.def.r) damageEnemy(e,p.dmg,p);
+      }
+      projectiles.splice(i,1);
+      continue;
+    }
+    p.x+=dx/dist*step; p.y+=dy/dist*step;
+  }
+}
+
+/* ================= Spielende ================= */
+function doGameOver(){
+  gameOver=true; waveActive=false;
+  SFX.over();
+  const ov=document.getElementById('overlay');
+  document.getElementById('ovTitle').textContent='💀 Das Riff ist gefallen!';
+  document.getElementById('ovText').textContent='Die Fische haben dich bei Welle '+round+' übermannt. Rekord: Welle '+best+'. Du warst fast ein echter Axolotl-Hüter!';
+  ov.style.display='flex';
+  submitScore();
+}
+
+/* ================= Highscore-System (global) ================= */
+const HS_API='/api/scores';
+function getPlayerName(){ return localStorage.getItem('axoTdName')||''; }
+function submitScore(){
+  const name=getPlayerName();
+  if(!name||!best) return;
+  try{
+    fetch(HS_API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name,level:best})}).catch(function(){});
+  }catch(e){}
+}
+let nameOnOk=null;
+function askName(onOk,optional){
+  nameOnOk=onOk||null;
+  const m=document.getElementById('nameModal'), inp=document.getElementById('nameInput');
+  inp.value=getPlayerName();
+  document.getElementById('nameSkip').style.display=optional?'block':'none';
+  m.style.display='flex';
+  setTimeout(function(){ inp.focus(); },60);
+}
+function closeNameModal(){ document.getElementById('nameModal').style.display='none'; }
+document.getElementById('nameOk').onclick=function(){
+  const v=document.getElementById('nameInput').value.trim().slice(0,24);
+  if(!v){ document.getElementById('nameInput').focus(); return; }
+  localStorage.setItem('axoTdName',v);
+  closeNameModal();
+  const f=nameOnOk; nameOnOk=null;
+  if(f) f();
+};
+document.getElementById('nameInput').addEventListener('keydown',function(ev){
+  if(ev.key==='Enter') document.getElementById('nameOk').click();
+});
+document.getElementById('nameSkip').onclick=function(){ closeNameModal(); const f=nameOnOk; nameOnOk=null; if(f)f(); };
+
+function renderBoard(rows){
+  const list=document.getElementById('boardList');
+  if(!rows||!rows.length){ list.innerHTML='<div class="bload">Noch keine Einträge – sei der Erste! 🐠</div>'; return; }
+  const medals=['🥇','🥈','🥉'];
+  const me=getPlayerName().toLowerCase();
+  list.innerHTML=rows.map(function(r,i){
+    const rank=i<3?medals[i]:('#'+(i+1));
+    const cls=(String(r.name).toLowerCase()===me)?' me':'';
+    return '<div class="brow'+cls+'"><span class="brank">'+rank+'</span><span class="bname"></span><span class="blvl">🌊 Welle '+r.level+'</span></div>';
+  }).join('');
+  // Namen per textContent einsetzen (XSS-sicher)
+  const names=list.querySelectorAll('.bname');
+  rows.forEach(function(r,i){ if(names[i]) names[i].textContent=r.name; });
+}
+function openBoard(){
+  document.getElementById('boardModal').style.display='flex';
+  const list=document.getElementById('boardList');
+  list.innerHTML='<div class="bload">Lade Bestenliste…</div>';
+  fetch(HS_API).then(function(r){ return r.json(); }).then(function(rows){
+    renderBoard(rows);
+  }).catch(function(){
+    list.innerHTML='<div class="bload">Bestenliste gerade nicht erreichbar. 🌊<br>Versuch es gleich noch einmal!</div>';
+  });
+}
+document.getElementById('boardBtn').onclick=openBoard;
+document.getElementById('boardClose').onclick=function(){ document.getElementById('boardModal').style.display='none'; };
+document.getElementById('boardRename').onclick=function(){
+  document.getElementById('boardModal').style.display='none';
+  askName(null,true);
+};
+
+/* ================= Sound & Musik (WebAudio) ================= */
+let AC=null, sfxOn=true;
+function ac(){
+  if(!AC){
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    startMusic();
+  }
+  if(AC.state==='suspended') AC.resume();
+  return AC;
+}
+function tone(freq,dur,type,vol,slideTo){
+  if(!sfxOn||!AC) return;
+  const t=AC.currentTime;
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+  g.gain.setValueAtTime(vol||0.08,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function noiseSfx(dur,vol,freq){
+  if(!sfxOn||!AC) return;
+  const t=AC.currentTime;
+  const len=Math.max(1,Math.floor(AC.sampleRate*dur));
+  const buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AC.createBufferSource(); src.buffer=buf;
+  const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||800;
+  const g=AC.createGain(); g.gain.value=vol||0.1;
+  src.connect(f); f.connect(g); g.connect(AC.destination);
+  src.start(t);
+}
+let lastShotSfx=0;
+const SFX={
+  shoot(kind){
+    const now=performance.now(); if(now-lastShotSfx<70) return; lastShotSfx=now;
+    if(kind==='ice') tone(950,0.09,'triangle',0.05,500);
+    else if(kind==='ink') tone(180,0.12,'sine',0.07,90);
+    else tone(650,0.07,'sine',0.05,320);
+  },
+  zap(){ noiseSfx(0.12,0.07,2400); tone(1400,0.1,'sawtooth',0.03,300); },
+  blackhole(){ tone(120,0.6,'sine',0.1,35); tone(60,0.7,'triangle',0.08,30); setTimeout(()=>noiseSfx(0.35,0.05,250),120); },
+  pop(){ noiseSfx(0.08,0.06,900); tone(420,0.09,'sine',0.05,90); },
+  place(){ tone(220,0.12,'sine',0.09,90); },
+  sell(){ tone(500,0.08,'triangle',0.06,700); setTimeout(()=>tone(700,0.1,'triangle',0.05,900),80); },
+  upgrade(){ tone(520,0.09,'triangle',0.06); setTimeout(()=>tone(660,0.09,'triangle',0.06),90); setTimeout(()=>tone(880,0.12,'triangle',0.06),180); },
+  leak(){ tone(140,0.25,'square',0.06,70); },
+  wave(){ tone(330,0.15,'triangle',0.07); setTimeout(()=>tone(440,0.2,'triangle',0.07),160); },
+  coin(){ tone(880,0.09,'sine',0.06); setTimeout(()=>tone(1320,0.14,'sine',0.05),90); },
+  over(){ [440,349,293,220].forEach((f,i)=>setTimeout(()=>tone(f,0.3,'triangle',0.08),i*220)); },
+};
+/* Sanfte Unterwasser-Hintergrundmusik: Pad-Akkorde + zarte Melodie */
+let musicTimer=null, musicStep=0;
+const CHORDS=[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,207.7,246.9]];
+const MELODY=[440,523.3,587.3,659.3,784,659.3,587.3,523.3];
+function padNote(freq,t,dur,vol,type){
+  const o=AC.createOscillator(), g=AC.createGain(), f=AC.createBiquadFilter();
+  o.type=type||'triangle'; o.frequency.value=freq;
+  f.type='lowpass'; f.frequency.value=1100;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.18);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(f); f.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function startMusic(){
+  if(musicTimer) return;
+  musicTimer=setInterval(()=>{
+    if(!sfxOn||!AC||AC.state!=='running') return;
+    const t=AC.currentTime+0.06;
+    const step=musicStep%16;
+    if(step%4===0){
+      const ch=CHORDS[Math.floor(musicStep/4)%4];
+      for(const f of ch){ padNote(f/2,t,2.1,0.03); padNote(f,t,2.1,0.02); }
+    }
+    if(step%2===0 && Math.random()<0.7){
+      padNote(MELODY[(musicStep/2)%MELODY.length],t,0.6,0.028,'sine');
+    }
+    musicStep++;
+  },500);
+}
+document.addEventListener('pointerdown',()=>{ try{ac();}catch(e){} },{once:true});
+
+/* ================= HUD & UI ================= */
+function updateHUD(){
+  document.getElementById('moneyVal').textContent=money;
+  document.getElementById('livesVal').textContent=lives;
+  document.getElementById('roundVal').textContent=round;
+  document.getElementById('bestVal').textContent=best;
+}
+function isLocked(key){ return key==='nacht' && best<100; }
+function buildCards(){
+  const wrap=document.getElementById('cards');
+  wrap.innerHTML='';
+  for(const key in TOWERS){
+    const d=TOWERS[key];
+    const el=document.createElement('div');
+    el.className='card'; el.dataset.key=key;
+    el.innerHTML='<div class="ico">'+d.ico+'</div><div class="nm">'+d.name+'</div><div class="cst">🫧 '+d.cost+'</div><div class="dsc">'+d.desc+'</div>';
+    el.onclick=()=>{
+      if(isLocked(key)) return;
+      if(money<d.cost) return;
+      placing = (placing===key)?null:key;
+      selected=null; closePanel(); refreshCards();
+    };
+    wrap.appendChild(el);
+  }
+}
+function refreshCards(){
+  document.querySelectorAll('.card').forEach(el=>{
+    const key=el.dataset.key, d=TOWERS[key];
+    const locked=isLocked(key);
+    el.classList.toggle('locked',locked);
+    el.classList.toggle('sel',!locked&&placing===key);
+    el.classList.toggle('poor',!locked&&money<d.cost);
+    el.querySelector('.ico').textContent = locked?'🔒':d.ico;
+    el.querySelector('.cst').textContent = locked?'🌊 Welle 100':'🫧 '+d.cost;
+  });
+}
+
+/* Turm-Panel */
+const panel=document.getElementById('panel');
+function openPanel(t){
+  selected=t; placing=null; refreshCards();
+  renderPanel();
+}
+function closePanel(){ selected=null; panel.style.display='none'; }
+function renderPanel(){
+  if(!selected) { panel.style.display='none'; return; }
+  const t=selected, d=t.def;
+  const aCost=t.aLvl<3?d.A.costs[t.aLvl]:null;
+  const bCost=t.bLvl<3?d.B.costs[t.bLvl]:null;
+  const sellV=Math.floor(t.spent*0.7);
+  panel.innerHTML =
+    '<h3>'+d.ico+' '+d.name+'</h3>'+
+    '<div class="row">Schaden: <b>'+t.dmg+'</b> · Tempo: <b>'+t.rate.toFixed(1)+'/s</b> · Reichweite: <b>'+Math.round(t.range)+'</b></div>'+
+    (t.slow?'<div class="row">Verlangsamung: <b>'+Math.round((1-Math.min.apply(null,t.slow))*100)+'%</b></div>':'')+
+    (t.splash?'<div class="row">Flächenschaden-Radius: <b>'+t.splash+'</b></div>':'')+
+    (t.chains?'<div class="row">Kettenblitz: <b>'+t.chains+'</b> extra Ziele</div>':'')+
+    '<div class="row">'+d.A.icon+' <b>'+d.A.name+'</b> <span class="lv">Stufe '+t.aLvl+'/3</span>'+
+      (aCost!==null?'<br><button class="buy" id="upA" '+(money<aCost?'disabled':'')+'>'+d.A.lvDesc[t.aLvl]+' – 🫧 '+aCost+'</button>': '<br><span style="color:#7de08a">Maximal!</span>')+
+    '</div>'+
+    '<div class="row">'+d.B.icon+' <b>'+d.B.name+'</b> <span class="lv">Stufe '+t.bLvl+'/3</span>'+
+      (bCost!==null?'<br><button class="buy" id="upB" '+(money<bCost?'disabled':'')+'>'+d.B.lvDesc[t.bLvl]+' – 🫧 '+bCost+'</button>': '<br><span style="color:#7de08a">Maximal!</span>')+
+    '</div>'+
+    '<button class="sell" id="sellBtn">🗑 Verkaufen (+🫧 '+sellV+')</button>'+
+    '<button class="close" id="closeBtn">Schließen</button>';
+  panel.style.display='block';
+  const a=document.getElementById('upA'), b=document.getElementById('upB');
+  if(a) a.onclick=()=>{
+    const c=d.A.costs[t.aLvl]; if(money<c) return;
+    money-=c; t.spent+=c; t.aLvl++; d.applyA(t,t.aLvl);
+    SFX.upgrade();
+    updateHUD(); refreshCards(); renderPanel();
+  };
+  if(b) b.onclick=()=>{
+    const c=d.B.costs[t.bLvl]; if(money<c) return;
+    money-=c; t.spent+=c; t.bLvl++; d.applyB(t,t.bLvl);
+    SFX.upgrade();
+    updateHUD(); refreshCards(); renderPanel();
+  };
+  document.getElementById('sellBtn').onclick=()=>{
+    SFX.sell();
+    money+=Math.floor(t.spent*0.7);
+    towers.splice(towers.indexOf(t),1);
+    closePanel(); updateHUD(); refreshCards();
+  };
+  document.getElementById('closeBtn').onclick=closePanel;
+}
+
+/* ================= Eingabe ================= */
+function canvasPos(ev){
+  const r=cv.getBoundingClientRect();
+  return {x:(ev.clientX-r.left)*(W/r.width), y:(ev.clientY-r.top)*(H/r.height)};
+}
+cv.addEventListener('mousemove',ev=>{ const p=canvasPos(ev); mouse.x=p.x; mouse.y=p.y; mouse.inside=true; });
+cv.addEventListener('mouseleave',()=>{ mouse.inside=false; });
+/* Touch: Vorschau folgt dem Finger, Loslassen platziert */
+cv.addEventListener('pointerdown',ev=>{
+  if(ev.pointerType==='mouse') return;
+  const p=canvasPos(ev); mouse.x=p.x; mouse.y=p.y; mouse.inside=true;
+});
+cv.addEventListener('pointermove',ev=>{
+  if(ev.pointerType==='mouse') return;
+  const p=canvasPos(ev); mouse.x=p.x; mouse.y=p.y; mouse.inside=true;
+});
+cv.addEventListener('pointerup',ev=>{
+  if(ev.pointerType==='mouse') return;
+  setTimeout(()=>{ mouse.inside=false; },60);
+});
+cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); placing=null; refreshCards(); });
+
+/* Tap-Logik — von Maus-Klick UND Touch geteilt */
+let touchStart=null, touchMoved=false, lastTouchTap=0;
+function handleTap(x,y){
+  if(gameOver) return;
+  if(placing){
+    if(canPlace(x,y) && money>=TOWERS[placing].cost){
+      placeTower(placing,x,y);
+      if(money<TOWERS[placing].cost){ placing=null; refreshCards(); }
+      return;
+    }
+    // Turm unter dem Finger angetippt? -> Platzieren beenden und Panel öffnen
+    for(const t of towers){
+      if(Math.hypot(t.x-x,t.y-y)<30){ placing=null; refreshCards(); openPanel(t); return; }
+    }
+    return;
+  }
+  // Turm anklicken?
+  for(const t of towers){
+    if(Math.hypot(t.x-x,t.y-y)<26){ openPanel(t); return; }
+  }
+  closePanel();
+}
+cv.addEventListener('click',ev=>{
+  if(Date.now()-lastTouchTap<600) return; // Touch hat schon reagiert
+  const p=canvasPos(ev); handleTap(p.x,p.y);
+});
+/* iOS/Touch: explizite Touch-Events — reagieren auch dann, wenn der
+   synthetische "click" sich (z. B. in der Datei-Vorschau) nicht auslöst. */
+cv.addEventListener('touchstart',ev=>{
+  const t=ev.touches[0]; const p=canvasPos(t);
+  touchStart=p; touchMoved=false;
+  mouse.x=p.x; mouse.y=p.y; mouse.inside=true;
+},{passive:true});
+cv.addEventListener('touchmove',ev=>{
+  const t=ev.touches[0]; const p=canvasPos(t);
+  if(touchStart && Math.hypot(p.x-touchStart.x,p.y-touchStart.y)>12) touchMoved=true;
+  mouse.x=p.x; mouse.y=p.y; mouse.inside=true;
+},{passive:true});
+cv.addEventListener('touchend',ev=>{
+  if(touchStart && !touchMoved){
+    handleTap(touchStart.x,touchStart.y);
+    lastTouchTap=Date.now();
+    setTimeout(()=>{ mouse.inside=false; },60);
+  }
+  touchStart=null;
+});
+window.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'){ placing=null; closePanel(); refreshCards(); }
+});
+document.getElementById('startBtn').onclick=function(){
+  if(!getPlayerName()){ askName(startWave,false); return; } // Name ist Pflicht
+  startWave();
+};
+document.getElementById('sndBtn').onclick=function(){
+  sfxOn=!sfxOn;
+  this.textContent=sfxOn?'🔊':'🔇';
+  if(sfxOn) try{ac();}catch(e){}
+};
+const speedBtn=document.getElementById('speedBtn');
+speedBtn.onclick=()=>{
+  speed = speed===1?2: speed===2?3:1;
+  speedBtn.textContent='▶ '+speed+'x';
+  speedBtn.classList.toggle('fast',speed>1);
+};
+
+/* ================= Zeichnen ================= */
+function drawBackground(){
+  // Wasser-Verlauf
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0b628f'); g.addColorStop(0.5,'#084a72'); g.addColorStop(1,'#053654');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // Schimmernde Lichtstrahlen (pulsieren langsam)
+  ctx.save();
+  for(let i=0;i<4;i++){
+    const x=140+i*230+Math.sin(time*0.3+i)*20;
+    ctx.globalAlpha=0.05+0.025*Math.sin(time*0.7+i*1.7);
+    ctx.fillStyle='#bfeaff';
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+70,0); ctx.lineTo(x+160,H); ctx.lineTo(x+30,H); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // Ferne Korallen-Silhouetten (Tiefe)
+  ctx.fillStyle='rgba(6,42,66,0.75)';
+  const mounds=[[60,H,70,26],[300,H,90,20],[540,H,60,30],[820,H,110,24]];
+  for(const m of mounds){
+    ctx.beginPath(); ctx.ellipse(m[0],m[1],m[2],m[3],0,Math.PI,0); ctx.fill();
+  }
+  // Wippende Korallenfächer
+  ctx.save(); ctx.globalAlpha=0.5; ctx.lineCap='round';
+  for(let i=0;i<5;i++){
+    const cx=90+i*190, cy=H-4, sw=Math.sin(time*0.8+i)*4;
+    ctx.strokeStyle=i%2?'#b45a7a':'#7a5ab4'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.quadraticCurveTo(cx+sw,cy-16,cx+sw*2,cy-30);
+    ctx.moveTo(cx,cy); ctx.quadraticCurveTo(cx-6+sw,cy-12,cx-10+sw,cy-22);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Kausalken-Lichfspiegelungen auf dem Sand
+  ctx.save();
+  for(let i=0;i<5;i++){
+    const cx=(i*211+time*22)%(W+120)-60;
+    ctx.globalAlpha=0.05+0.03*Math.sin(time*1.3+i*2);
+    ctx.fillStyle='#cfeaff';
+    ctx.beginPath(); ctx.ellipse(cx,H-14,55,7,0,0,7); ctx.fill();
+  }
+  ctx.restore();
+  // Fischschwärme im Hintergrund (Parallaxe)
+  for(const sc of deco.schools){
+    ctx.save(); ctx.globalAlpha=sc.depth*0.55; ctx.fillStyle='#0d3a5c';
+    for(let i=0;i<sc.n;i++){
+      const fx=sc.x-i*16+Math.sin(time*2+i)*3;
+      const fy=sc.y+Math.sin(time*1.6+i*1.8)*6+((i%3)-1)*9;
+      const dir=sc.v>=0?1:-1;
+      ctx.beginPath(); ctx.ellipse(fx,fy,6,2.6,0,0,7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(fx-dir*6,fy); ctx.lineTo(fx-dir*10,fy-3); ctx.lineTo(fx-dir*10,fy+3); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // Treibende Hintergrund-Quallen
+  for(const j of deco.jellies){
+    const pul=1+Math.sin(time*1.4+j.ph)*0.09;
+    ctx.save(); ctx.translate(j.x+Math.sin(time*0.5+j.ph)*14,j.y);
+    ctx.globalAlpha=0.3;
+    const cols=['#ff9ec4','#c79aff','#8fd8ff'];
+    const c=cols[j.hue%3];
+    ctx.fillStyle=c;
+    ctx.beginPath(); ctx.ellipse(0,0,j.r*pul,j.r*0.8*pul,0,Math.PI,0); ctx.fill();
+    ctx.strokeStyle=c; ctx.lineWidth=1.4;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(i*j.r*0.5,1);
+      ctx.quadraticCurveTo(i*j.r*0.5+Math.sin(time*2+i+j.ph)*5, j.r+8, i*j.r*0.5+Math.sin(time*2+i+j.ph+1)*7, j.r+16);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Sandboden-Andeutung
+  ctx.fillStyle='rgba(232,217,168,0.08)';
+  ctx.fillRect(0,H-26,W,26);
+  // Algen
+  for(const wd of deco.weeds){
+    ctx.strokeStyle='#2e8f5e'; ctx.lineWidth=5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(wd.x,wd.y+wd.h);
+    for(let s=0;s<=4;s++){
+      const yy=wd.y+wd.h - (wd.h/4)*s;
+      ctx.lineTo(wd.x+Math.sin(time*1.2+wd.ph+s)*7, yy);
+    }
+    ctx.stroke();
+  }
+  // Aufsteigende Blasen (mit Schlingerkurs)
+  ctx.fillStyle='rgba(220,245,255,0.35)';
+  for(const b of deco.bubbles){
+    ctx.beginPath(); ctx.arc(b.x+Math.sin(time*1.5+b.ph)*5,b.y,b.r,0,7); ctx.fill();
+  }
+}
+/* Vorberechnete Sandkörner für die Fahrbahn (einmalig, positionstabil) */
+const PATH_SPECKLES=(function(){
+  const pts=[]; let seed=4242;
+  const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  for(let s=0;s<PATH.length-1;s++){
+    const a=PATH[s], b=PATH[s+1];
+    const L=Math.hypot(b.x-a.x,b.y-a.y);
+    const n=Math.floor(L/13);
+    const nx=-(b.y-a.y)/L, ny=(b.x-a.x)/L;
+    for(let i=0;i<n;i++){
+      const t=(i+rnd())/n;
+      const off=(rnd()-0.5)*36;
+      pts.push({x:a.x+(b.x-a.x)*t+nx*off, y:a.y+(b.y-a.y)*t+ny*off, r:0.7+rnd()*1.7});
+    }
+  }
+  return pts;
+})();
+function tracePath(){
+  ctx.beginPath(); ctx.moveTo(PATH[0].x,PATH[0].y);
+  for(let i=1;i<PATH.length;i++) ctx.lineTo(PATH[i].x,PATH[i].y);
+}
+function drawPath(){
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  // 1) Weicher Schatten unter der Fahrbahn
+  ctx.save(); ctx.translate(0,4);
+  ctx.strokeStyle='rgba(2,20,34,0.45)'; ctx.lineWidth=62; tracePath(); ctx.stroke();
+  ctx.restore();
+  // 2) Dunkler Rand
+  ctx.strokeStyle='#7c6c44'; ctx.lineWidth=56; tracePath(); ctx.stroke();
+  // 3) Sandbahn
+  ctx.strokeStyle='#e8d9a8'; ctx.lineWidth=46; tracePath(); ctx.stroke();
+  // 4) Hellere Mittelspur (Tiefe)
+  ctx.strokeStyle='rgba(246,236,203,0.55)'; ctx.lineWidth=26; tracePath(); ctx.stroke();
+  // 5) Sandkörner
+  ctx.fillStyle='rgba(148,126,78,0.55)';
+  for(const s of PATH_SPECKLES){ ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7); ctx.fill(); }
+  // 6) Animierte Strömung — zeigt die Fließrichtung der Fische
+  ctx.strokeStyle='rgba(255,255,255,0.30)'; ctx.lineWidth=2.5;
+  ctx.setLineDash([9,30]); ctx.lineDashOffset=-time*46;
+  tracePath(); ctx.stroke(); ctx.setLineDash([]);
+  drawCaveStart(26,140);
+  drawReefGoal(918,500);
+}
+/* Start: Höhleneingang mit Felsen, Schimmer und aufsteigenden Blasen */
+function drawCaveStart(x,y){
+  ctx.save();
+  // Felsring um den Höhleneingang (deutlich, damit man den Start erkennt)
+  const rocks=[[-20,-36,18,12,-0.5],[-3,-46,17,11,-0.15],[16,-38,16,11,0.35],
+               [22,36,16,11,-0.3],[5,47,17,11,0.1],[-14,43,17,11,0.45],[-28,0,13,22,0]];
+  for(const r of rocks){
+    ctx.fillStyle='#41627f';
+    ctx.beginPath(); ctx.ellipse(x+r[0],y+r[1],r[2],r[3],r[4],0,7); ctx.fill();
+    ctx.fillStyle='rgba(140,190,230,0.22)';
+    ctx.beginPath(); ctx.ellipse(x+r[0]-2,y+r[1]-3,r[2]*0.7,r[3]*0.55,r[4],0,7); ctx.fill();
+  }
+  // Dunkler Eingang mit mystischem Schimmer
+  ctx.fillStyle='#071e30';
+  ctx.beginPath(); ctx.ellipse(x,y,22,26,0,0,7); ctx.fill();
+  const gg=ctx.createRadialGradient(x,y,2,x,y,24);
+  gg.addColorStop(0,'rgba(95,212,255,0.28)'); gg.addColorStop(1,'rgba(95,212,255,0)');
+  ctx.fillStyle=gg;
+  ctx.beginPath(); ctx.ellipse(x,y,22,26,0,0,7); ctx.fill();
+  // Aufsteigende Blasen
+  for(let i=0;i<3;i++){
+    const ph=(time*0.5+i*0.37)%1;
+    const bx=x+6+Math.sin((time+i*2)*2)*4;
+    const by=y-6-ph*52;
+    ctx.fillStyle='rgba(190,235,255,'+(0.5*(1-ph)).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(bx,by,2+ph*2.4,0,7); ctx.fill();
+  }
+  ctx.restore();
+}
+/* Ein Korallenast, der sich mit der Strömung wiegt */
+function reefBranch(x,y,ang,len,depth,col,sway){
+  if(depth<=0) return;
+  const a2=ang+Math.sin(time*1.3+x*0.05)*sway;
+  const x2=x+Math.cos(a2)*len, y2=y+Math.sin(a2)*len;
+  ctx.strokeStyle=col; ctx.lineWidth=depth*1.7; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x2,y2); ctx.stroke();
+  reefBranch(x2,y2,a2-0.5,len*0.72,depth-1,col,sway);
+  reefBranch(x2,y2,a2+0.42,len*0.7,depth-1,col,sway);
+}
+/* Ziel: buntes Korallenriff mit Leuchschein, Waaier und Anemonen */
+function drawReefGoal(x,y){
+  ctx.save();
+  // Pulsierender Leuchtschein
+  const pulse=0.5+0.5*Math.sin(time*1.6);
+  const gg=ctx.createRadialGradient(x,y-8,4,x,y-8,70);
+  gg.addColorStop(0,'rgba(247,168,196,'+(0.10+0.08*pulse).toFixed(3)+')');
+  gg.addColorStop(1,'rgba(247,168,196,0)');
+  ctx.fillStyle=gg;
+  ctx.beginPath(); ctx.arc(x,y-8,70,0,7); ctx.fill();
+  // Sandhügel
+  ctx.fillStyle='#c9b483';
+  ctx.beginPath(); ctx.ellipse(x,y+16,46,14,0,0,7); ctx.fill();
+  ctx.fillStyle='#e8d9a8';
+  ctx.beginPath(); ctx.ellipse(x,y+14,40,11,0,0,7); ctx.fill();
+  // Verzweigte Korallen (wiegen sich)
+  reefBranch(x-22,y+12,-1.25,17,3,'#ff6f91',0.03);
+  reefBranch(x+2,y+14,-1.5,19,3,'#c77dff',0.025);
+  reefBranch(x+24,y+12,-1.9,15,3,'#ff9770',0.035);
+  // Waaierkoralle
+  ctx.strokeStyle='rgba(255,151,112,0.85)'; ctx.lineWidth=1.6;
+  for(let i=-3;i<=3;i++){
+    ctx.beginPath();
+    ctx.moveTo(x-40,y+12);
+    ctx.quadraticCurveTo(x-40+i*4, y-6, x-40+i*7, y-20+Math.abs(i)*3);
+    ctx.stroke();
+  }
+  // Leuchtende Anemonen-Punkte
+  for(let i=0;i<5;i++){
+    const ax=x-30+i*15, ay=y+8-((i*13)%9);
+    const a=0.4+0.3*Math.sin(time*2+i*1.8);
+    ctx.fillStyle='rgba(125,224,138,'+a.toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(ax,ay,2.2,0,7); ctx.fill();
+  }
+  // Blasen am Riff
+  for(let i=0;i<3;i++){
+    const ph=(time*0.4+i*0.33)%1;
+    const bx=x-10+Math.sin(time*1.4+i*2.4)*6;
+    const by=y-10-ph*60;
+    ctx.fillStyle='rgba(190,235,255,'+(0.45*(1-ph)).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(bx,by,2+ph*2.2,0,7); ctx.fill();
+  }
+  ctx.restore();
+}
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)+amt, g=((n>>8)&255)+amt, b=(n&255)+amt;
+  r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
+  return 'rgb('+r+','+g+','+b+')';
+}
+function drawAxolotl(x,y,color,angle,scale,typeKey,phase){
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  ctx.lineCap='round';
+  // Idle-Animation: sanftes Auf-und-ab bobben + Kiemen wiegen (wie beim echten Schwimmen)
+  const t=time*2.2+(phase||0);
+  const bob=Math.sin(t)*1.1;
+  const isNacht=typeKey==='nacht';
+  const gillTip=isNacht?'#b39dff':'#ffc4da';
+  const gillMid=isNacht?'#8f7ad8':'#ffd9e8';
+
+  // ===== Sockel: Sandhaufen mit Muschel =====
+  ctx.fillStyle='rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(0,16,18,6.5,0,0,7); ctx.fill();
+  ctx.fillStyle='#d9c48f';
+  ctx.beginPath(); ctx.ellipse(0,15,16,6,0,0,7); ctx.fill();
+  ctx.fillStyle='#efe0b4';
+  ctx.beginPath(); ctx.ellipse(0,14,12.5,4.2,0,0,7); ctx.fill();
+  ctx.strokeStyle='#e8a5b8'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(-10,15,4,Math.PI,0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-10,15,2.4,Math.PI,0); ctx.stroke();
+
+  // ===== Schwanz: mit Flossensaum, zeigt aufs Ziel, wedelt =====
+  ctx.save(); ctx.rotate(angle+Math.sin(t*1.8)*0.12);
+  const tg=ctx.createLinearGradient(-6,0,-30,0);
+  tg.addColorStop(0,color); tg.addColorStop(1,shade(color,-34));
+  ctx.fillStyle=tg;
+  ctx.beginPath();
+  ctx.moveTo(-5,3.5);
+  ctx.quadraticCurveTo(-19,-10,-30,-4);
+  ctx.quadraticCurveTo(-23,0,-30,4);
+  ctx.quadraticCurveTo(-24,3,-28,9);
+  ctx.quadraticCurveTo(-15,10,-5,6.5);
+  ctx.closePath(); ctx.fill();
+  // Flossensaum-Linien
+  ctx.strokeStyle=isNacht?'rgba(179,157,255,0.8)':'rgba(255,217,232,0.9)';
+  ctx.lineWidth=1.1;
+  ctx.beginPath();
+  ctx.moveTo(-14,-4.5); ctx.quadraticCurveTo(-22,-8,-29,-4);
+  ctx.moveTo(-14,5); ctx.quadraticCurveTo(-22,8,-27,8.5);
+  ctx.stroke();
+  ctx.restore();
+
+  // ===== Körper (wippt beim Idle) =====
+  ctx.save(); ctx.translate(0,bob); ctx.rotate(Math.sin(t*0.8)*0.04);
+  // Hinterbeine (stubby, chibi)
+  ctx.fillStyle=shade(color,-24);
+  ctx.beginPath(); ctx.ellipse(-8,12.5,3.4,2.4,0.35,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(8,12.5,3.4,2.4,-0.35,0,7); ctx.fill();
+  // Körper rundlich mit hellem Bauch
+  ctx.fillStyle=shade(color,-14);
+  ctx.beginPath(); ctx.ellipse(0,6.5,10.5,8.5,0,0,7); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.55)';
+  ctx.beginPath(); ctx.ellipse(0,8.5,6.5,5,0,0,7); ctx.fill();
+  if(isNacht){ // Sternchen auf dem Bauch
+    ctx.fillStyle='rgba(200,180,255,0.85)';
+    ctx.beginPath(); ctx.arc(-2,8,0.9,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(3,10,0.7,0,7); ctx.fill();
+  }
+  // Ärmchen mit Zehen
+  ctx.fillStyle=shade(color,-20);
+  ctx.beginPath(); ctx.ellipse(-9.5,7,3.6,2.3,0.55,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(9.5,7,3.6,2.3,-0.55,0,7); ctx.fill();
+  ctx.strokeStyle=shade(color,-36); ctx.lineWidth=0.8;
+  for(const s of [-1,1]){
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath();
+      ctx.moveTo(s*11.6,7+i*1.6);
+      ctx.lineTo(s*13.6,6.6+i*1.8);
+      ctx.stroke();
+    }
+  }
+
+  // ===== Flaumkiemen: 3 Paare, je mit Filamenten, wiegen sich =====
+  for(let s=-1;s<=1;s+=2){
+    for(let i=0;i<3;i++){
+      const wig=Math.sin(t*2.4+i*1.3+s)*0.1;
+      const a=-Math.PI/2+s*(0.5+i*0.5)+wig;
+      const bx=Math.cos(a)*10, by=-6+Math.sin(a)*5.5;
+      const tx2=Math.cos(a)*21, ty2=-8+Math.sin(a)*11;
+      const mx=(bx+tx2)/2, my=(by+ty2)/2;
+      // Kiemenstiel
+      ctx.strokeStyle=shade(color,-14); ctx.lineWidth=4.4;
+      ctx.beginPath(); ctx.moveTo(bx,by);
+      ctx.quadraticCurveTo(mx+s*2,my-2,tx2,ty2); ctx.stroke();
+      // Fedrige Filamente
+      ctx.strokeStyle=gillMid; ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(mx,my-1); ctx.lineTo(tx2,ty2);
+      ctx.moveTo(mx,my); ctx.lineTo(mx+s*3.4,my-3.2);
+      ctx.stroke();
+      // Leuchtende Spitzen
+      ctx.fillStyle=gillTip;
+      ctx.beginPath(); ctx.arc(tx2,ty2,1.7,0,7); ctx.fill();
+    }
+  }
+
+  // ===== Großer Chibi-Kopf =====
+  const hg=ctx.createRadialGradient(-4.5,-11,2,0,-6,17);
+  hg.addColorStop(0,shade(color,isNacht?26:40)); hg.addColorStop(1,color);
+  ctx.fillStyle=hg;
+  ctx.beginPath(); ctx.ellipse(0,-6,14.5,12,0,0,7); ctx.fill();
+  // Glanzlicht auf dem Kopf
+  ctx.fillStyle='rgba(255,255,255,0.18)';
+  ctx.beginPath(); ctx.ellipse(-5,-12,4.5,2.2,-0.5,0,7); ctx.fill();
+
+  // ===== Gesicht =====
+  if(isNacht){
+    // Leuchtende Violett-Augen
+    ctx.fillStyle='#c9b8ff';
+    ctx.beginPath(); ctx.ellipse(-5.2,-7,2.3,2.8,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5.2,-7,2.3,2.8,0,0,7); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(-5.9,-8.2,0.9,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(4.5,-8.2,0.9,0,7); ctx.fill();
+    ctx.strokeStyle='#c9b8ff'; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.arc(0,-3,3.2,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  } else {
+    ctx.fillStyle='#2b2320';
+    ctx.beginPath(); ctx.ellipse(-5.2,-7,2.3,2.9,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5.2,-7,2.3,2.9,0,0,7); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(-6,-8.3,1.05,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(4.4,-8.3,1.05,0,7); ctx.fill();
+    // Cute smile
+    ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.arc(0,-2.8,3.5,0.18*Math.PI,0.82*Math.PI); ctx.stroke();
+    // Wangen
+    ctx.fillStyle='rgba(255,110,150,0.45)';
+    ctx.beginPath(); ctx.ellipse(-9.8,-2.5,2.4,1.5,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(9.8,-2.5,2.4,1.5,0,0,7); ctx.fill();
+  }
+
+  // ===== Typ-Accessoire über dem Kopf =====
+  const ax=11.5, ay=-20;
+  if(typeKey==='bubble'){
+    ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(ax,ay,3.4,0,7); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.8)';
+    ctx.beginPath(); ctx.arc(ax-1.2,ay-1.2,1,0,7); ctx.fill();
+  } else if(typeKey==='ice'){
+    ctx.strokeStyle='#dff6ff'; ctx.lineWidth=1.8;
+    for(let i=0;i<3;i++){
+      const a=i*Math.PI/3;
+      ctx.beginPath();
+      ctx.moveTo(ax-Math.cos(a)*4,ay-Math.sin(a)*4);
+      ctx.lineTo(ax+Math.cos(a)*4,ay+Math.sin(a)*4);
+      ctx.stroke();
+    }
+  } else if(typeKey==='spark'){
+    ctx.fillStyle='#ffe066'; ctx.strokeStyle='#c99b00'; ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(ax+2,ay-5); ctx.lineTo(ax-3,ay+1); ctx.lineTo(ax,ay+1);
+    ctx.lineTo(ax-2,ay+6); ctx.lineTo(ax+3,ay); ctx.lineTo(ax,ay); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  } else if(typeKey==='ink'){
+    ctx.fillStyle='#5c4a78';
+    ctx.beginPath(); ctx.arc(ax,ay+1,3,0,7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(ax,ay-5); ctx.lineTo(ax-2.4,ay); ctx.lineTo(ax+2.4,ay); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(ax-1,ay,0.9,0,7); ctx.fill();
+  } else if(typeKey==='nacht'){
+    // Mini-Schwarzes-Loch mit rotierendem Akkretionsring
+    ctx.fillStyle='#0a0614';
+    ctx.beginPath(); ctx.arc(ax,ay,3.6,0,7); ctx.fill();
+    ctx.strokeStyle='#b39dff'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.arc(ax,ay,4.6,time*2,time*2+4.6); ctx.stroke();
+  }
+  ctx.restore(); // Körper
+  ctx.restore(); // global
+}
+function drawTower(t){
+  if(t===selected){
+    ctx.strokeStyle='rgba(120,220,255,0.7)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(t.x,t.y,t.range,0,7); ctx.stroke();
+    ctx.fillStyle='rgba(120,220,255,0.07)';
+    ctx.beginPath(); ctx.arc(t.x,t.y,t.range,0,7); ctx.fill();
+  }
+  drawAxolotl(t.x,t.y,t.def.color,t.angle,1.25,t.type,t.x*0.37+t.y*0.73);
+  // Upgrade-Markierungen
+  for(let i=0;i<t.aLvl;i++){ ctx.fillStyle='#ffd75e'; ctx.beginPath(); ctx.arc(t.x-14+i*7,t.y+22,2.6,0,7); ctx.fill(); }
+  for(let i=0;i<t.bLvl;i++){ ctx.fillStyle='#7de0ff'; ctx.beginPath(); ctx.arc(t.x-14+i*7,t.y+28,2.6,0,7); ctx.fill(); }
+}
+function drawEnemy(e){
+  const d=e.def;
+  let ang=0;
+  if(e.wp<PATH.length) ang=Math.atan2(PATH[e.wp].y-e.y,PATH[e.wp].x-e.x);
+  ctx.save(); ctx.translate(e.x,e.y+Math.sin(e.wob)*2); ctx.rotate(ang);
+  if(d.boss){
+    // Hai
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.ellipse(0,0,d.r+8,d.r*0.62,0,0,7); ctx.fill();
+    ctx.fillStyle=d.fin; // Flosse
+    ctx.beginPath(); ctx.moveTo(-4,-d.r*0.5); ctx.lineTo(4,-d.r*1.25); ctx.lineTo(12,-d.r*0.4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-d.r-4,0); ctx.lineTo(-d.r-18,-12); ctx.lineTo(-d.r-14,6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(d.r*0.55,-4,3.4,0,7); ctx.fill();
+    ctx.fillStyle='#111';
+    ctx.beginPath(); ctx.arc(d.r*0.6,-4,1.8,0,7); ctx.fill();
+    // Zähne
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(d.r*0.4,d.r*0.28);
+    for(let i=0;i<4;i++){ ctx.lineTo(d.r*0.45+i*5,d.r*0.1); ctx.lineTo(d.r*0.5+i*5,d.r*0.3); }
+    ctx.stroke();
+  } else if(e.type==='puffer'){
+    const puff = e.slowT>0?1:1+Math.sin(e.wob*2)*0.06;
+    ctx.fillStyle=d.fin;
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*d.r*0.8,Math.sin(a)*d.r*0.8);
+      ctx.lineTo(Math.cos(a)*d.r*1.35*puff,Math.sin(a)*d.r*1.35*puff);
+      ctx.lineTo(Math.cos(a+0.25)*d.r*0.8,Math.sin(a+0.25)*d.r*0.8);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.arc(0,0,d.r*puff,0,7); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(5,-4,3,0,7); ctx.fill();
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(6,-4,1.6,0,7); ctx.fill();
+  } else if(e.type==='panzer'){
+    // Panzerfisch mit Metallplatten
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.moveTo(-d.r*0.6,0); ctx.lineTo(-d.r*1.5,-d.r*0.7); ctx.lineTo(-d.r*1.5,d.r*0.7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.ellipse(0,0,d.r,d.r*0.66,0,0,7); ctx.fill();
+    ctx.strokeStyle='#33506a'; ctx.lineWidth=2.5;
+    for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.arc(i*6,0,d.r*0.62,-0.9,0.9); ctx.stroke(); }
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(d.r*0.5,-2,2.2,0,7); ctx.fill();
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(d.r*0.56,-2,1.2,0,7); ctx.fill();
+  } else if(e.type==='schwert'){
+    // Schwertfisch: lang, schmal, mit Schwert
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.moveTo(-d.r*0.5,0); ctx.lineTo(-d.r*1.3,-d.r*0.8); ctx.lineTo(-d.r*1.3,d.r*0.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.ellipse(0,0,d.r*1.1,d.r*0.45,0,0,7); ctx.fill();
+    ctx.strokeStyle=d.fin; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(d.r*0.9,0); ctx.lineTo(d.r*1.8,0); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(d.r*0.55,-1.5,2,0,7); ctx.fill();
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(d.r*0.6,-1.5,1.1,0,7); ctx.fill();
+  } else if(e.type==='qualle'){
+    // Quallenmine: halbdurchlässiger Schirm + wippende Tentakel (schwimmt aufrecht)
+    ctx.rotate(-ang);
+    const pulse=1+Math.sin(e.wob*1.5)*0.08;
+    ctx.globalAlpha=0.88;
+    const jg=ctx.createRadialGradient(0,-4,2,0,0,d.r+3);
+    jg.addColorStop(0,'#e9d4ff'); jg.addColorStop(1,d.color);
+    ctx.fillStyle=jg;
+    ctx.beginPath(); ctx.ellipse(0,-2,d.r*pulse,d.r*0.78*pulse,0,Math.PI,0); ctx.fill();
+    // Schirmrand
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.ellipse(0,-2,d.r*pulse,3.2,0,0,7); ctx.fill();
+    // Tentakel
+    ctx.strokeStyle=d.fin; ctx.lineWidth=1.6;
+    for(let i=-2;i<=2;i++){
+      ctx.beginPath();
+      ctx.moveTo(i*4,-1);
+      ctx.quadraticCurveTo(i*4+Math.sin(e.wob*2+i)*4,7,i*4+Math.sin(e.wob*2+i+1)*5,15);
+      ctx.stroke();
+    }
+    // Augenfleckchen
+    ctx.fillStyle='#3a2350';
+    ctx.beginPath(); ctx.arc(-3.5,-5,1.4,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(3.5,-5,1.4,0,7); ctx.fill();
+    ctx.globalAlpha=1;
+  } else {
+    // normaler Fisch
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.moveTo(-d.r*0.6,0); ctx.lineTo(-d.r*1.5,-d.r*0.7); ctx.lineTo(-d.r*1.5,d.r*0.7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.ellipse(0,0,d.r,d.r*0.62,0,0,7); ctx.fill();
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.moveTo(-2,-d.r*0.55); ctx.lineTo(4,-d.r*1.05); ctx.lineTo(8,-d.r*0.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(d.r*0.45,-2,2.4,0,7); ctx.fill();
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(d.r*0.52,-2,1.3,0,7); ctx.fill();
+  }
+  ctx.restore();
+  // Slow-Effekt
+  if(e.slowT>0){
+    ctx.strokeStyle='rgba(160,230,255,0.8)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(e.x,e.y,d.r+5,0,7); ctx.stroke();
+  }
+  // HP-Balken
+  if(e.hp<e.maxhp){
+    const w=Math.max(22,d.r*2), hpr=Math.max(0,e.hp/e.maxhp);
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.fillRect(e.x-w/2,e.y-d.r-12,w,4);
+    ctx.fillStyle=hpr>0.5?'#6fe07a':hpr>0.25?'#ffd75e':'#ff7d6e';
+    ctx.fillRect(e.x-w/2,e.y-d.r-12,w*hpr,4);
+  }
+}
+function drawProjectiles(){
+  for(const p of projectiles){
+    ctx.fillStyle=p.color;
+    if(p.kind==='ink'){
+      ctx.beginPath(); ctx.arc(p.x,p.y,5,0,7); ctx.fill();
+      ctx.fillStyle='rgba(90,70,120,0.5)';
+      ctx.beginPath(); ctx.arc(p.x-4,p.y+2,3,0,7); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.kind==='ice'?4:3.2,0,7); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.6)';
+      ctx.beginPath(); ctx.arc(p.x-1,p.y-1,1.1,0,7); ctx.fill();
+    }
+  }
+}
+function drawEffects(dt){
+  for(let i=effects.length-1;i>=0;i--){
+    const f=effects[i]; f.t-=dt;
+    if(f.t<=0){ effects.splice(i,1); continue; }
+    if(f.kind==='pop'){
+      ctx.strokeStyle=f.color; ctx.globalAlpha=Math.max(0,f.t/0.35);
+      ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r*(1.6-f.t/0.35),0,7); ctx.stroke();
+      ctx.globalAlpha=1;
+    } else if(f.kind==='boom'){
+      ctx.fillStyle='rgba(90,70,130,'+(f.t/0.3*0.5)+')';
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r*(1.3-f.t/0.3*0.5),0,7); ctx.fill();
+    } else if(f.kind==='zap'){
+      ctx.strokeStyle='#fff36b'; ctx.lineWidth=2.4; ctx.globalAlpha=Math.max(0,f.t/0.16);
+      ctx.beginPath();
+      for(let s=0;s<f.pts.length-1;s++){
+        const a=f.pts[s], b=f.pts[s+1];
+        ctx.moveTo(a.x,a.y);
+        const mx=(a.x+b.x)/2+(Math.random()-0.5)*14, my=(a.y+b.y)/2+(Math.random()-0.5)*14;
+        ctx.quadraticCurveTo(mx,my,b.x,b.y);
+      }
+      ctx.stroke(); ctx.globalAlpha=1;
+    } else if(f.kind==='blackhole'){
+      // Schwarzes Loch: dunkler Sog mit lila Akkretionsscheibe
+      const prog=1-f.t/0.9;                 // 0 → 1
+      const rad=f.r*Math.min(1,prog*2.2);   // expandiert schnell
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,f.t*3);
+      const grd=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,Math.max(1,rad));
+      grd.addColorStop(0,'#05030c'); grd.addColorStop(0.55,'#1a1030'); grd.addColorStop(1,'rgba(90,60,180,0)');
+      ctx.fillStyle=grd;
+      ctx.beginPath(); ctx.arc(f.x,f.y,Math.max(1,rad),0,7); ctx.fill();
+      // rotierende Akkretionsringe
+      ctx.strokeStyle='rgba(160,120,255,0.8)'; ctx.lineWidth=2;
+      for(let k=0;k<3;k++){
+        ctx.beginPath();
+        ctx.arc(f.x,f.y,rad*(0.35+k*0.22), time*4+k*2.1, time*4+k*2.1+2.4);
+        ctx.stroke();
+      }
+      // angesaugte Partikel
+      ctx.fillStyle='rgba(200,170,255,0.9)';
+      for(let k=0;k<10;k++){
+        const a=time*5+k*0.63, rr=rad*(0.9-((time*0.9+k*0.11)%1)*0.8);
+        ctx.beginPath(); ctx.arc(f.x+Math.cos(a)*rr, f.y+Math.sin(a)*rr, 1.6,0,7); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  for(let i=floats.length-1;i>=0;i--){
+    const f=floats[i]; f.t-=dt;
+    if(f.t<=0){ floats.splice(i,1); continue; }
+    ctx.globalAlpha=Math.min(1,f.t);
+    ctx.font=(f.big?'bold 26px':'bold 14px')+' "Segoe UI",sans-serif';
+    ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.fillText(f.txt,f.x+1,f.y-(2.4-f.t)*22+1);
+    ctx.fillStyle=f.color||'#ffe9a8';
+    ctx.fillText(f.txt,f.x,f.y-(2.4-f.t)*22);
+    ctx.globalAlpha=1;
+  }
+}
+function drawPlacement(){
+  if(!placing||!mouse.inside) return;
+  const d=TOWERS[placing];
+  const ok=canPlace(mouse.x,mouse.y)&&money>=d.cost;
+  ctx.globalAlpha=0.25;
+  ctx.fillStyle=ok?'#7de08a':'#ff7d6e';
+  ctx.beginPath(); ctx.arc(mouse.x,mouse.y,d.range,0,7); ctx.fill();
+  ctx.globalAlpha=0.9;
+  ctx.strokeStyle=ok?'#7de08a':'#ff7d6e'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(mouse.x,mouse.y,d.range,0,7); ctx.stroke();
+  drawAxolotl(mouse.x,mouse.y,d.color,-Math.PI/2,1.25,placing,0);
+  ctx.globalAlpha=1;
+}
+function drawWaveBanner(){
+  if(!waveActive) return;
+  const nxt=(round+1);
+  ctx.font='12px "Segoe UI",sans-serif'; ctx.textAlign='right';
+  ctx.fillStyle='rgba(230,246,255,0.75)';
+  ctx.fillText('Feinde in der Welle: '+(enemies.length+spawnQueue.length), W-14, 20);
+}
+
+/* ================= Hauptschleife ================= */
+let lastT=performance.now();
+function loop(now){
+  let dt=Math.min(0.05,(now-lastT)/1000);
+  lastT=now;
+  time+=dt;
+  const sdt=dt*speed;
+
+  if(!gameOver){
+    // Spawnen
+    if(waveActive){
+      waveTime+=sdt;
+      while(spawnQueue.length && spawnQueue[0].t<=waveTime){
+        spawnEnemy(spawnQueue.shift().type);
+      }
+      if(!spawnQueue.length && !enemies.length) endWave();
+    }
+    updateEnemies(sdt);
+    updateTowers(sdt);
+    updateProjectiles(sdt);
+  }
+
+  // Deko-Bubbles
+  for(const b of deco.bubbles){
+    b.y-=b.s*dt; if(b.y<-6){ b.y=H+6; b.x=Math.random()*W; }
+  }
+  // Hintergrund-Quallen steigen auf, Fischschwärme ziehen durch
+  for(const j of deco.jellies){
+    j.y-=j.s*dt; if(j.y<-50){ j.y=H+50; j.x=60+Math.random()*(W-120); }
+  }
+  for(const sc of deco.schools){
+    sc.x+=sc.v*dt;
+    if(sc.v>0 && sc.x>W+160) sc.x=-160;
+    if(sc.v<0 && sc.x<-160) sc.x=W+160;
+  }
+
+  // Zeichnen
+  drawBackground();
+  drawPath();
+  for(const t of towers) drawTower(t);
+  const sorted=enemies.slice().sort((a,b)=>a.traveled-b.traveled);
+  for(const e of sorted) drawEnemy(e);
+  drawProjectiles();
+  drawEffects(dt);
+  drawPlacement();
+  drawWaveBanner();
+  if(waveActive===false && !gameOver && round===0){
+    ctx.font='bold 15px "Segoe UI",sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle='rgba(234,246,255,0.85)';
+    ctx.fillText('Platziere deine Axolotls und starte die Welle! 🌸', W/2, H-40);
+  }
+
+  requestAnimationFrame(loop);
+}
+
+/* ================= Start ================= */
+buildCards();
+reset();
+requestAnimationFrame(loop);
+// Beim ersten Besuch (oder ohne gespeicherten Namen) zum Namensdialog
+if(!getPlayerName()) askName(null,true);
+</script>
+</body>
+</html>
