@@ -153,6 +153,39 @@ Anemonen als grüne Punktreihe, flache Ellipsen, Pfad endet hart).
   Live-Site (90072 B) enthält reefStaghorn/reefSeaFan/reefBrain/
   reefAnemone/x:946/drawReefGoal(930,500).
 
+## Verifiziert 08.12 (7. Runde — Spielstand speichern, Cloud)
+User-Wunsch: alle Spieler sollen ihren Stand behalten, geräteübergreifend,
+auf einem Server — „auch meine Kollegen … dort weiter machen wo sie
+aufgehört haben". Umsetzung (Details: D11):
+- **Neue API `functions/api/save.js`** (Pages Function, gleiches KV
+  `SCORES`, Schlüssel `save:<name>`): GET (Stand holen), POST
+  {name,state,ts} (speichern, last-write-wins per ts), POST state:null
+  (löschen). 128-KB-Limit, CORS, ohne Name → 400.
+- **Client-Auto-Save:** serializeState() = {nextRound, money, lives,
+  autoWave, speed, towers[{type,x,y,aLvl,bLvl,spent}]}. Gespeichert bei
+  wellenende, nach Upgrade/Kauf/Verkauf und bei pagehide/visibilitychange
+  (sendBeacon). lokaler Mirror `axoTdSaveLocal` als Offline-Fallback
+  (+ Re-Sync in die Cloud).
+- **Restore:** loadSave() beim Start (nach Namens-Eingabe) — Cloud-Stand
+  gewinnt bei neuerem ts, sonst Mirror. applyA/applyB-Replay stellt
+  Stats exakt wieder her. Mid-wave-Verlassen → aktuelle Welle startet
+  nochmal (nextRound-Logik), nicht die nächste. UI: Float „💾 Willkommen
+  zurück — Welle X steht bereit!" + Start-Button „▶ Welle X".
+- **Lebenszyklus:** Game Over → clearSave() (nächster Run frisch).
+  boardRename → Stand migriert unter den neuen Namen. NEU 🔄-Button
+  (newRunBtn, 2-Klick-Armierung ❓) → reset() + clearSave().
+- **Verifikation (alle browser-/curl-getestet, 127.0.0.1:8123 → Live-API):**
+  API 9/9 (Roundtrip, Case-Insensitivität, Stale-Write-Ablehnung,
+  Löschen, GET ohne Name); E2E: Welle spielen → Cloud-Save → Reload →
+  Restore + Willkommen-Float; Mid-wave-Save → Welle replays; Upgrade-
+  Restore (aLvl=1 → dmg 2 korrekt); „neues Gerät" (frischer Browser-
+  Speicher + Namensdialog) → Cloud-Stand lädt; Game Over → Cloud leer →
+  Reload frisch; 🔄-Button (arm + Reset + Cloud leer); Offline-Fallback
+  (Fetch blockiert → Mirror-Restore ok); Namens-Migration ok.
+- Deploy: 1f07f7a, CF-Deployment 30081374 success; Live (96205 B)
+  enthält SAVE_API/newRunBtn/serializeState/loadSave/axoTdSaveLocal;
+  Live-/api/save antwortet korrekt (Roundtrip + Delete verifiziert).
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
@@ -162,8 +195,11 @@ KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
 - GET /api/scores → Liste aller Einträge
 - POST /api/scores, Body {"name":"...","level":X} → einfügen
 - DELETE /api/scores?name=X → ein Eintrag; ohne ?name → Liste komplett leer
-- DELETE braucht Header `Authorization: Bearer *** ADMIN_KEY>`
+- DELETE braucht Header `Authorization: Bearer <ADMIN_KEY>`
   (Wert: /opt/data/secrets/axolotl-defense.md)
+- GET /api/save?name=X → {ok,empty:true} oder {ok,state,ts} (Spielstand)
+- POST /api/save {"name":"X","state":{...},"ts":123} → speichern
+  (last-write-wins per ts); {"name":"X","state":null} → löschen
 
 ## Lokal arbeiten
 - `git status`/`git log` im Ordner; Änderungen → commit → push →

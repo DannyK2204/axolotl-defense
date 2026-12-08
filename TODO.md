@@ -1,7 +1,7 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — 6. Runde live: 2f7d0e6 deployed + verifiziert;
+- (keine Blocker — 7. Runde live: 1f07f7a deployed + verifiziert;
   nächste Ideen frei)
 
 ## NEXT
@@ -15,6 +15,11 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 08.12 (7. Runde): Spielstand-Speicherung in der Cloud pro Spielername
+  (neue API /api/save + Auto-Save bei wellenende/Upgrades/Verlassen +
+  Restore mit Willkommen-zurück + Offline-Mirror + Namens-Migration +
+  🔄-Neustart-Button; Game Over löscht den Stand). Alle browser-/
+  curl-verifiziert. Details: PROJECT_STATE.md 7. Runde, DECISIONS.md D11.
 - 08.12 (6. Runde): Ziel-Riff neu designt (organisch, integrig, mit
   Biolumineszenz) + Pfadende ans Riff verlegt — nach User-Screenshot.
   Details: PROJECT_STATE.md 6. Runde, D10.

@@ -89,3 +89,27 @@ pro Bewuchs. Pfadende 1010→946: Fische kommen am Riff an (das Riff ist
 jetzt wirklich das Ziel, nicht Deko vor dem Bildrand). Iterativ per
 Canvas-Capture + Vision verfeinert (4 Runden, finales Rating 7/10
 „integrated, hard edge gone").
+
+**D11 (08.12): Spielstand in der Cloud, pro Spielername.** User-Wunsch:
+„alle Spieler … ihren Stand behalten … Geräte-spezifisch auf einem Server
+… auch meine Kollegen … dort weiter machen wo sie aufgehört haben".
+Umsetzung: NEUER Pages-Function-Endpoint `functions/api/save.js`
+(GET/POST, nutzt dasselbe KV-Namespace `SCORES` wie der Score-Endpoint,
+Schlüssel `save:<name>`, last-write-wins per `ts`, 128-KB-Limit,
+CORS wie scores.js). Client: `serializeState()` speichert
+{nextRound, money, lives, autoWave, speed, towers[{type,x,y,aLvl,bLvl,
+spent}]}; `saveGame()` bei wellenende, nach Upgrades/Käufen/Verkäufen
+und bei pagehide/visibilitychange (sendBeacon); `loadSave()` beim Start
+(nach Namens-Eingabe) holt den Cloud-Stand, vergleicht ts gegen lokalen
+Mirror (`axoTdSaveLocal`, offline-Fallback + Re-Sync), stellt wieder her
+(applyA/applyB-Replay für korrekte Stats). Mid-wave-Verlassen →
+`nextRound`=aktuelle Welle → die startet beim nächsten Mal nochmal
+(nicht überspringen). Restore-UI: „💾 Willkommen zurück — Welle X steht
+bereit!"-Float + Start-Button „▶ Welle X". Namens-Änderung (boardRename)
+migriert den Stand unter den neuen Namen (saveGame vor loadSave).
+Game Over → `clearSave()` (nächster Run frisch). NEU: 🔄-Button
+(newRunBtn) mit 2-Klick-Armierung (❓) → reset()+clearSave().
+BEGRÜNDUNG: Name ist das einzige vorhandene geräteübergreifende
+Identitätssystem (Highscores); keine Accounts nötig. KV-Free-Tier
+(1000 Writes/Tag) reicht bei weitem. Verworfen: reines localStorage
+(kollegen-getrennt), Separater-Save-Endpoint-mit-eigener-KV (unnötig).
