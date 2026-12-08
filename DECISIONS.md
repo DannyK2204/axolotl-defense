@@ -36,4 +36,13 @@ Verifiziert 08.12: API 200, Push 444dcbe..0460eeb, danach
 Credentials-Zeile (`gpe_` statt `ghp_`) erzeugt dieselbe generische
 Fehlermeldung — nach jedem Schreibvorgang `grep ghp_AQWonp` asserten.
 Der generierte SSH-Key (/opt/data/home/.ssh/id_ed25519_axolotl) bleibt
-ungentzt als Alternative vorhanden.
+ungenutzt als Alternative vorhanden.
+
+**D7 (08.12): Übergabe-Protokoll in der Workspace-Wurzel.** Der User hat
+/opt/data/workspace/axolotl-defense-uebergabe.txt (komplettes Protokoll mit
+ALLEN Credentials: GitHub-Passwort/-Token, Admin-Key, Cloudflare-API-Token +
+Account-/KV-IDs, Netlify-Token + Site-ID) bewusst dort abgelegt. Die
+Workspace-Wurzel ist unversioniert (AGENTS.md §6), die Datei landet also nie
+in git; für SIE gilt die §13.4-Ausnahme «User-Wort vor Regel». Kanon für
+Agent-Zugriffe bleibt /opt/data/secrets/axolotl-defense.md — dort sind jetzt
+auch die CF-/Netlify-Token und IDs vermerkt (geprüft 08.12).

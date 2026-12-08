@@ -32,9 +32,14 @@ Workspace). Kurzreferenz:
   /opt/data/secrets/git-credentials — das Übergabe-Passwort*** von
   GitHub abgelehnt (Details: DECISIONS.md D6). Ein SSH-Key bleibt als
   Alternative generiert (ungentzt).
-- Hinweis 08.12: Der User erwähnte eine Datei «axolotl-defense-uebergabe.txt»
-  mit Token-Notiz — im Workspace gefunden wurde sie bisher NICHT; der
-  Inhalt wurde angefordert (siehe PROJECT_STATE/TODO).
+- Hinweis 08.12: Das vollständige Übergabe-Protokoll (ALLE Credentials incl.
+  Cloudflare-API-Token + Account-/KV-IDs und Netlify-Token + Site-ID) liegt
+  in /opt/data/workspace/axolotl-defense-uebergabe.txt — vom User in die
+  Workspace-Wurzel gelegt (unversioniert; Kanon für Zugriffe:
+  /opt/data/secrets/axolotl-defense.md, DECISIONS.md D7).
+- Passwort-Status (Protokoll, 08.12 bestätigt): das Übergabe-Passwort*** NUR
+  für den Web-Login auf github.com gültig (2FA ist AUS); GitHub-API und Git
+  verlangen den ghp_-Token.
 
 4) INFRASTRUKTUR (alles kostenlos, provider-unabhängig)
 -------------------------------------------------------

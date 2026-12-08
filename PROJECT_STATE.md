@@ -17,6 +17,21 @@ Stand: 08.12.2026 (alle Fakten mit Messzeitraum; Meinen-Angaben sind als
 - index.html ruft die API relativ auf: `const HS_API='/api/scores'`
   (Zeile 565) → serve.py proxyt /api/* zur Live-API (D5).
 
+## Verifiziert 08.12 (2. Runde — nach Eingang des Übergabe-Protokolls)
+- Cloudflare-API-Token („Hermes Agent axolotl-defense (Pages+KV)"):
+  /user/tokens/verify → **active** ✓ (08.12 ~05:00).
+- Pages-Deployments (CF-API): die beiden Pushes von 08.12 haben Deployments
+  ausgelöst — e0808f2d (03:08:28Z) und cc22942a (03:18:43Z), beide
+  production/**success**. Deploy-Kette damit Ende-zu-Ende verifiziert.
+  (GitHub-Commit-Statuses: keine — Cloudflare postet keine; Nachweis nur
+  über die CF-API.)
+- KV „axolotl-scores" per API lesbar. **Aktueller Datenstand 08.12 ~05:00Z:
+  DNY Level 40 (03:54Z), Danny Level 22, void6 Level 4 — DREI Einträge.**
+  Die Übergabe-Angabe (zwei Einträge) war innerhalb Stunden stale.
+- Netlify-API-Token: Site 6edd7b28-8ec5… abrufbar (name axolotl-defense) ✓;
+  Token läuft ab ~08.03.2027 (TODO).
+- Account-ID / KV-Namespace-ID / alle Token: /opt/data/secrets/axolotl-defense.md.
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
