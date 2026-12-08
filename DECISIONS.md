@@ -78,3 +78,14 @@ Viewport-Boden (über der Leiste) — das komplette Canvas bleibt sichtbar
 God-Rays (schmal, fast senkrecht, weiches Ausfaden bei 72 % Tiefe) statt
 Scheinwerfer-Keulen. Auto-Wellen-Pause 2.5 s → 0.9 s. Begründung:
 User-Request 08.12 (diese Runde, sämtliche Punkte im Wortlaut).
+
+**D10 (08.12): Ziel-Riff organisch statt „reingeklatscht".** Der
+User-Screenshot (20:56) zeigte das alte Riff als gerade Strichlein-Ästchen
++ Punktreihe + flache Ellipsen. Neu: geschichtetes, deterministisch
+(Seed-)gezeichnetes Riff — Felswerk, Sandplateau mit Sandlapen (Pfad löst
+sich weich auf), Astkorallen mit 2-Pass-Volumen + Polypspitzen, Waaier-
+Mesh, Hirnkoralle, Tentakel-Anemonen, Biolumineszenz-Glow, AO-Schatten
+pro Bewuchs. Pfadende 1010→946: Fische kommen am Riff an (das Riff ist
+jetzt wirklich das Ziel, nicht Deko vor dem Bildrand). Iterativ per
+Canvas-Capture + Vision verfeinert (4 Runden, finales Rating 7/10
+„integrated, hard edge gone").

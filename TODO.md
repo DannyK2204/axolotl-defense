@@ -1,7 +1,7 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — 5. Runde live: 4bb2004 deployed + verifiziert;
+- (keine Blocker — 6. Runde live: 2f7d0e6 deployed + verifiziert;
   nächste Ideen frei)
 
 ## NEXT
@@ -15,6 +15,9 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 08.12 (6. Runde): Ziel-Riff neu designt (organisch, integrig, mit
+  Biolumineszenz) + Pfadende ans Riff verlegt — nach User-Screenshot.
+  Details: PROJECT_STATE.md 6. Runde, D10.
 - 08.12 (5. Runde): Dauerhafter Angry-Zustand (statt 0.45-s-Flash),
   kleineres Lächeln; Gift- (W60) + Prisma-Axolotl (W80) mit Run-Scoped
   Unlocks (auch Nacht umgestellt); Sonar-Reichweiten-Ring; God-Rays statt

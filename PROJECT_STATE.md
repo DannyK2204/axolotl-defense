@@ -130,6 +130,29 @@ Alle Änderungen in index.html; node --check grün; browser-verifiziert
   isLocked — gemessen per curl.
 - GET /api/scores ok (Danny L105, DNY L85, Idiot L21, …).
 
+## Verifiziert 08.12 (6. Runde — Ziel-Riff neu designt)
+User-Screenshot („Screenshot 2026-12-08 205610", Workspace-Wurzel) zeigte
+das alte Riff-Ziel: „reingeklatscht" (Ast-Korallen als gerade Strichlein,
+Anemonen als grüne Punktreihe, flache Ellipsen, Pfad endet hart).
+- **Neues Riff (drawReefGoal):** geschichtet + organisch — weicher
+  Biolumineszenz-Schein (Türkis/Pink pulsierend + warmes Innenlicht),
+  Felswerk unter dem Sandplateau, Plateau mit Sandlapen (Pfad löst sich
+  weich im Riff auf, keine harte Kante mehr), Astkorallen (gekrümmt,
+  getapered, 2-Pass-Volumen + Polyp-Knoblauchspitzen), Waaier mit
+  Mesh-Querverbindungen, Hirnkoralle (grün-gold, Rillen + Oberrkante),
+  Anemonen mit Tentakeln + Leuchtspitzen, Blasen + Plankton-Funkeln,
+  Ambient-Oklusions-Schatten unter jedem Bewuchs. Alles deterministisch
+  (Seed-basiert), nur das Wiegen animiert.
+- **Pfadende 1010 → 946:** Fische kommen jetzt am Riff an (Leak-Test:
+  lives 100→99 bei Gegner am Ende). Riff bei (930,500).
+- Verifikation: node --check grün; Canvas-Captures + Vision über 4
+  Iterationen (7/10 → Feinschliff Glow/Schatten/Sandlapen → finale
+  Lesung „integrated goal rather than stickers, hard edge gone");
+  Leak-Test ok. Vision-Rating final 7/10 Integration.
+- Deploy: 2f7d0e6, CF-Deployment 0e0c6654 (20:27:43Z) success;
+  Live-Site (90072 B) enthält reefStaghorn/reefSeaFan/reefBrain/
+  reefAnemone/x:946/drawReefGoal(930,500).
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
