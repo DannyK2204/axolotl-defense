@@ -46,3 +46,18 @@ Workspace-Wurzel ist unversioniert (AGENTS.md §6), die Datei landet also nie
 in git; für SIE gilt die §13.4-Ausnahme «User-Wort vor Regel». Kanon für
 Agent-Zugriffe bleibt /opt/data/secrets/axolotl-defense.md — dort sind jetzt
 auch die CF-/Netlify-Token und IDs vermerkt (geprüft 08.12).
+
+**D8 (08.12): Skin-Modell + Morph-Zuordnung + Auto-Wellen-Design.** Die
+Axolotl-Türme tragen ein authentisch angelehntes Canvas-Modell (breiter
+flacher Kopf, seitliche Perlenaugen, 3 Paar fiedrige Aussengiemen,
+Flossenschwanz); jeder Turmtyp entspricht einem echten Axolotl-Morph
+(AXOLOTL_MORPHS in index.html: bubble=leukistisch, ice=bläulich-weiß,
+spark=golden, ink=melanoid-ähnlich, nacht=void). Beim Schießen
+(attackT=0.45 s) wechselt das Gesicht auf "leicht böse": schräge
+Augenbrauen + typspezifischer Mund (Blasen-Axo formt einen O-Mund wie
+beim Beuteangriff/Blasen). Upgrade-Stufen als zwei Pill-Badges unter dem
+Turm (gold=A, cyan=B) statt der alten Punkte. Auto-Welle: Toggle-Button,
+persistiert in localStorage ('axoTdAuto'), 2.5 s Countdown nach
+Wellenende (skaliert mit Spielgeschwindigkeit), manueller Start bricht
+ab; ohne Namen erfragt er ihn. Begründung: User-Request 08.12
+(Sichtbarkeit + "von alleine weitermachen").

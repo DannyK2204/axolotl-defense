@@ -1,7 +1,8 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — Workspace-Setup 08.12 abgeschlossen)
+- (keine Blocker — Feature-Stand 08.12: Skins/Angriffs-Gesichter/Pips/Auto-Welle
+  gebaut und browser-verifiziert; Push + CF-Deploy prüfen)
 
 ## NEXT (Ideenspeicher aus UEBERGABE §9)
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
@@ -14,6 +15,11 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 08.12: Axolotl-Skins auf authentisches Modell umgebaut + Morph-Farbschema
+  pro Turmtyp; Angriffs-Gesichter (leicht böse, typspezifisch); Upgrade-
+  Anzeige als Pill-Badges statt Punkte; Auto-Wellen-Button (persistiert,
+  Countdown, Manueller-Override). Alle browser-verifiziert (Screenshots +
+  Vision + 3 automatische Wellen). Details: PROJECT_STATE.md 3. Runde.
 - 08.12: Übergabe-Dokument angenommen und in den Workspace übernommen.
 - 08.12: Workspace-Setup — Ordner axolotldefense/ ist git-Klon des Repos
   (main + upstream); Git-Zugriff über ~/.git-credentials; Secrets nach

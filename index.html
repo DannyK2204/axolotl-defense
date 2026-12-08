@@ -63,6 +63,11 @@
     background:var(--panel2); color:#eaf6ff; cursor:pointer;
   }
   #speedBtn.fast{background:#7a4bd0; border-color:#a97fff;}
+  #autoBtn{
+    flex:0 0 104px; font-size:14px; font-weight:700; border:1px solid #1b5f8f; border-radius:10px;
+    background:var(--panel2); color:#eaf6ff; cursor:pointer;
+  }
+  #autoBtn.on{background:#2a8f52; border-color:#7de08a; box-shadow:0 0 10px rgba(125,224,138,0.4);}
   #panel{
     position:absolute; right:10px; top:10px; width:220px; background:#0a2f4aee; border:1px solid #2a7ab0;
     border-radius:12px; padding:10px; font-size:13px; display:none; backdrop-filter:blur(4px);
@@ -145,6 +150,7 @@
     .card .cst{font-size:12.5px;}
     #startBtn{flex:1 1 58%; font-size:15px; padding:12px;}
     #speedBtn{flex:0 0 66px; font-size:14px;}
+    #autoBtn{flex:0 0 92px; font-size:13px;}
     #panel{width:186px; right:4px; top:4px; padding:8px; font-size:13px;}
     #panel h3{font-size:13px;}
     #panel .row{font-size:12.5px; margin:5px 0;}
@@ -181,6 +187,7 @@
   <div id="cards" style="display:flex;gap:8px;flex:1 1 auto;flex-wrap:wrap;"></div>
   <button id="startBtn">▶ Welle 1 starten</button>
   <button id="speedBtn" title="Spielgeschwindigkeit">▶ 1x</button>
+  <button id="autoBtn" title="Wellen automatisch fortsetzen">🤖 Auto: Aus</button>
 </div>
 
 <div class="modal" id="nameModal">
@@ -315,6 +322,8 @@ let money, lives, round, best;
 let towers, enemies, projectiles, effects, floats;
 let spawnQueue, waveTime, waveActive, spawnAcc;
 let speed = 1, placing = null, selected = null, gameOver = false;
+let autoWave = localStorage.getItem('axoTdAuto')==='1'; // auto-continue waves (persisted)
+let autoNextIn = 0; // seconds until the next wave starts on its own
 let mouse = {x:-999, y:-999, inside:false};
 let time = 0;
 const deco = {
@@ -334,6 +343,7 @@ function reset(){
   best = +(localStorage.getItem('axoTdBest')||0);
   towers=[]; enemies=[]; projectiles=[]; effects=[]; floats=[];
   spawnQueue=[]; waveTime=0; waveActive=false; spawnAcc=0;
+  autoNextIn=0;
   placing=null; selected=null; gameOver=false;
   document.getElementById('overlay').style.display='none';
   updateHUD(); refreshCards(); closePanel();
@@ -363,6 +373,7 @@ function genWave(r){
 }
 function startWave(){
   if(waveActive||gameOver) return;
+  autoNextIn=0; // a manual start cancels a pending auto-countdown
   round++;
   spawnQueue = genWave(round);
   waveTime=0; waveActive=true; spawnAcc=0;
@@ -386,6 +397,7 @@ function endWave(){
   }
   const b=document.getElementById('startBtn');
   b.disabled=false; b.textContent='▶ Welle '+(round+1)+' starten'+((round+1)%10===0?' ⚠ BOSS':'');
+  if(autoWave && !gameOver) autoNextIn=2.5; // auto mode: next wave starts on its own shortly
   updateHUD(); refreshCards();
 }
 
@@ -452,7 +464,7 @@ function placeTower(key,x,y){
   const t={
     type:key, def:d, x, y, range:d.range, rate:d.rate, dmg:d.dmg,
     slow:d.slow?d.slow.slice():null, slowDur:d.slowDur||1.6, chains:d.chains||0, splash:d.splash||0,
-    cool:0, aLvl:0, bLvl:0, spent:d.cost, angle:-Math.PI/2,
+    cool:0, aLvl:0, bLvl:0, spent:d.cost, angle:-Math.PI/2, attackT:0,
   };
   towers.push(t);
   SFX.place();
@@ -461,6 +473,7 @@ function placeTower(key,x,y){
 function updateTowers(dt){
   for(const t of towers){
     t.cool-=dt;
+    if(t.attackT>0) t.attackT-=dt;
     // Ziel: am weitesten gekommener Feind in Reichweite
     let target=null, bestTr=-1;
     for(const e of enemies){
@@ -476,6 +489,7 @@ function updateTowers(dt){
   }
 }
 function fire(t,target){
+  t.attackT=0.45; // angry face while the shot is fresh
   if(t.type==='nacht'){
     // SCHWARZES LOCH: alle Gegner im Umkreis werden angesaugt + massiv beschädigt
     effects.push({kind:'blackhole',x:t.x,y:t.y,t:0.9,r:t.range});
@@ -884,6 +898,24 @@ speedBtn.onclick=()=>{
   speedBtn.textContent='▶ '+speed+'x';
   speedBtn.classList.toggle('fast',speed>1);
 };
+/* Auto-wave toggle: keeps the game running without pressing the wave button. */
+const autoBtn=document.getElementById('autoBtn');
+function refreshAutoBtn(){
+  autoBtn.textContent='🤖 Auto: '+(autoWave?'An':'Aus');
+  autoBtn.classList.toggle('on',autoWave);
+}
+autoBtn.onclick=()=>{
+  autoWave=!autoWave;
+  localStorage.setItem('axoTdAuto',autoWave?'1':'0');
+  if(autoWave){
+    // Idle between waves: begin the countdown right away
+    if(!waveActive && !gameOver && round>0) autoNextIn=1.5;
+  } else {
+    autoNextIn=0;
+  }
+  refreshAutoBtn();
+};
+refreshAutoBtn();
 
 /* ================= Zeichnen ================= */
 function drawBackground(){
@@ -1106,17 +1138,52 @@ function shade(hex,amt){
   r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
   return 'rgb('+r+','+g+','+b+')';
 }
-function drawAxolotl(x,y,color,angle,scale,typeKey,phase){
+/* Authentic axolotl model (Ambystoma mexicanum) as the tower skin:
+   wide flat head with the signature mouth line, small bead eyes set at the
+   sides, three pairs of feathery external gills, chubby body with a light
+   belly, four short legs with toes and a finned tail. Every tower type maps
+   to a real axolotl morph via AXOLOTL_MORPHS (leucistic, golden, melanoid,
+   void variant). */
+const AXOLOTL_MORPHS={
+  bubble:{gillTip:'#ff8fb8',gillFil:'#ffc4da',belly:'rgba(255,255,255,0.62)',speckle:null},
+  ice:{gillTip:'#9fd8ff',gillFil:'#e2f4ff',belly:'rgba(240,250,255,0.66)',speckle:null},
+  spark:{gillTip:'#ffb14e',gillFil:'#ffd9a0',belly:'rgba(255,248,220,0.6)',speckle:'rgba(150,100,20,0.35)'},
+  ink:{gillTip:'#c9a6ff',gillFil:'#e2d2ff',belly:'rgba(226,214,245,0.4)',speckle:'rgba(35,20,65,0.45)'},
+  nacht:{gillTip:'#8f7ad8',gillFil:'#b39dff',belly:'rgba(190,170,255,0.25)',speckle:'rgba(200,180,255,0.8)'},
+};
+function drawAxolotl(x,y,color,angle,scale,typeKey,phase,attack){
   ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
   ctx.lineCap='round';
-  // Idle-Animation: sanftes Auf-und-ab bobben + Kiemen wiegen (wie beim echten Schwimmen)
+  // Idle animation: gentle bobbing + gills swaying (like real swimming)
   const t=time*2.2+(phase||0);
   const bob=Math.sin(t)*1.1;
   const isNacht=typeKey==='nacht';
-  const gillTip=isNacht?'#b39dff':'#ffc4da';
-  const gillMid=isNacht?'#8f7ad8':'#ffd9e8';
+  const morph=AXOLOTL_MORPHS[typeKey]||AXOLOTL_MORPHS.bubble;
 
-  // ===== Sockel: Sandhaufen mit Muschel =====
+  // ===== Tail: fin membrane with fin rays, aims at the target, wags =====
+  // Drawn BEFORE the pedestal so a downward tail hides behind the sand mound
+  // instead of sticking out over the upgrade badges below.
+  ctx.save(); ctx.rotate(angle+Math.sin(t*1.8)*0.12);
+  const tg=ctx.createLinearGradient(-6,0,-30,0);
+  tg.addColorStop(0,color); tg.addColorStop(1,shade(color,-34));
+  ctx.fillStyle=tg;
+  ctx.beginPath();
+  ctx.moveTo(-4,3);
+  ctx.quadraticCurveTo(-16,-9,-30,-5);  // dorsal fin ridge up to the tail tip
+  ctx.quadraticCurveTo(-26,0,-30,4);    // notch at the tail tip
+  ctx.quadraticCurveTo(-17,9,-4,7);     // belly side back to the body
+  ctx.closePath(); ctx.fill();
+  // Fin rays give the membrane its structure (real axolotl tail fin)
+  ctx.strokeStyle=isNacht?'rgba(179,157,255,0.7)':'rgba(255,255,255,0.5)';
+  ctx.lineWidth=0.9;
+  ctx.beginPath();
+  ctx.moveTo(-8,-2); ctx.lineTo(-26,-4);
+  ctx.moveTo(-8,2);  ctx.lineTo(-27,0);
+  ctx.moveTo(-8,5);  ctx.lineTo(-25,4);
+  ctx.stroke();
+  ctx.restore();
+
+  // ===== Pedestal: sand mound with a shell =====
   ctx.fillStyle='rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(0,16,18,6.5,0,0,7); ctx.fill();
   ctx.fillStyle='#d9c48f';
@@ -1127,119 +1194,161 @@ function drawAxolotl(x,y,color,angle,scale,typeKey,phase){
   ctx.beginPath(); ctx.arc(-10,15,4,Math.PI,0); ctx.stroke();
   ctx.beginPath(); ctx.arc(-10,15,2.4,Math.PI,0); ctx.stroke();
 
-  // ===== Schwanz: mit Flossensaum, zeigt aufs Ziel, wedelt =====
-  ctx.save(); ctx.rotate(angle+Math.sin(t*1.8)*0.12);
-  const tg=ctx.createLinearGradient(-6,0,-30,0);
-  tg.addColorStop(0,color); tg.addColorStop(1,shade(color,-34));
-  ctx.fillStyle=tg;
-  ctx.beginPath();
-  ctx.moveTo(-5,3.5);
-  ctx.quadraticCurveTo(-19,-10,-30,-4);
-  ctx.quadraticCurveTo(-23,0,-30,4);
-  ctx.quadraticCurveTo(-24,3,-28,9);
-  ctx.quadraticCurveTo(-15,10,-5,6.5);
-  ctx.closePath(); ctx.fill();
-  // Flossensaum-Linien
-  ctx.strokeStyle=isNacht?'rgba(179,157,255,0.8)':'rgba(255,217,232,0.9)';
-  ctx.lineWidth=1.1;
-  ctx.beginPath();
-  ctx.moveTo(-14,-4.5); ctx.quadraticCurveTo(-22,-8,-29,-4);
-  ctx.moveTo(-14,5); ctx.quadraticCurveTo(-22,8,-27,8.5);
-  ctx.stroke();
-  ctx.restore();
-
-  // ===== Körper (wippt beim Idle) =====
+  // ===== Body group (bobs while idle) =====
   ctx.save(); ctx.translate(0,bob); ctx.rotate(Math.sin(t*0.8)*0.04);
-  // Hinterbeine (stubby, chibi)
-  ctx.fillStyle=shade(color,-24);
-  ctx.beginPath(); ctx.ellipse(-8,12.5,3.4,2.4,0.35,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(8,12.5,3.4,2.4,-0.35,0,7); ctx.fill();
-  // Körper rundlich mit hellem Bauch
-  ctx.fillStyle=shade(color,-14);
-  ctx.beginPath(); ctx.ellipse(0,6.5,10.5,8.5,0,0,7); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.55)';
-  ctx.beginPath(); ctx.ellipse(0,8.5,6.5,5,0,0,7); ctx.fill();
-  if(isNacht){ // Sternchen auf dem Bauch
-    ctx.fillStyle='rgba(200,180,255,0.85)';
-    ctx.beginPath(); ctx.arc(-2,8,0.9,0,7); ctx.fill();
-    ctx.beginPath(); ctx.arc(3,10,0.7,0,7); ctx.fill();
-  }
-  // Ärmchen mit Zehen
-  ctx.fillStyle=shade(color,-20);
-  ctx.beginPath(); ctx.ellipse(-9.5,7,3.6,2.3,0.55,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(9.5,7,3.6,2.3,-0.55,0,7); ctx.fill();
-  ctx.strokeStyle=shade(color,-36); ctx.lineWidth=0.8;
+
+  // Hind legs: short, splayed outward, with toes
   for(const s of [-1,1]){
+    ctx.save(); ctx.translate(s*8.5,12); ctx.rotate(s*0.45);
+    ctx.fillStyle=shade(color,-24);
+    ctx.beginPath(); ctx.ellipse(0,0,4.2,2.6,0,0,7); ctx.fill();
+    ctx.strokeStyle=shade(color,-40); ctx.lineWidth=0.9;
     for(let i=-1;i<=1;i++){
-      ctx.beginPath();
-      ctx.moveTo(s*11.6,7+i*1.6);
-      ctx.lineTo(s*13.6,6.6+i*1.8);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s*3.6,i*1.5); ctx.lineTo(s*5.6,i*2); ctx.stroke();
     }
+    ctx.restore();
+  }
+  // Round body with a light belly
+  ctx.fillStyle=shade(color,-14);
+  ctx.beginPath(); ctx.ellipse(0,6,11,8.8,0,0,7); ctx.fill();
+  ctx.fillStyle=morph.belly;
+  ctx.beginPath(); ctx.ellipse(0,8,6.8,5.2,0,0,7); ctx.fill();
+  if(morph.speckle){ // morph spots (golden/melanoid/void)
+    ctx.fillStyle=morph.speckle;
+    ctx.beginPath(); ctx.arc(-3,4,0.9,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(4,6,0.7,0,7); ctx.fill();
+  }
+  // Arms: smaller, angled forward, with toes
+  for(const s of [-1,1]){
+    ctx.save(); ctx.translate(s*10,3.5); ctx.rotate(s*0.65);
+    ctx.fillStyle=shade(color,-20);
+    ctx.beginPath(); ctx.ellipse(0,0,3.8,2.3,0,0,7); ctx.fill();
+    ctx.strokeStyle=shade(color,-36); ctx.lineWidth=0.8;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(s*3.2,i*1.4); ctx.lineTo(s*5,i*1.8); ctx.stroke();
+    }
+    ctx.restore();
   }
 
-  // ===== Flaumkiemen: 3 Paare, je mit Filamenten, wiegen sich =====
-  for(let s=-1;s<=1;s+=2){
+  // ===== External gills: 3 pairs of feathery gills, swaying =====
+  for(const s of [-1,1]){
     for(let i=0;i<3;i++){
-      const wig=Math.sin(t*2.4+i*1.3+s)*0.1;
-      const a=-Math.PI/2+s*(0.5+i*0.5)+wig;
-      const bx=Math.cos(a)*10, by=-6+Math.sin(a)*5.5;
-      const tx2=Math.cos(a)*21, ty2=-8+Math.sin(a)*11;
-      const mx=(bx+tx2)/2, my=(by+ty2)/2;
-      // Kiemenstiel
-      ctx.strokeStyle=shade(color,-14); ctx.lineWidth=4.4;
+      const wig=Math.sin(t*2.4+i*1.3+s)*0.09;
+      const base=-Math.PI/2+s*(0.5+i*0.5)+wig; // fans out from behind the head
+      const bx=Math.cos(base)*9.5, by=-9+Math.sin(base)*5;
+      const tx=Math.cos(base)*21, ty=-11+Math.sin(base)*11.5;
+      const mx=(bx+tx)/2+s*1.5, my=(by+ty)/2-2;
+      // Gill stalk
+      ctx.strokeStyle=shade(color,-14); ctx.lineWidth=4;
       ctx.beginPath(); ctx.moveTo(bx,by);
-      ctx.quadraticCurveTo(mx+s*2,my-2,tx2,ty2); ctx.stroke();
-      // Fedrige Filamente
-      ctx.strokeStyle=gillMid; ctx.lineWidth=2;
+      ctx.quadraticCurveTo(mx,my,tx,ty); ctx.stroke();
+      // Feathery filaments branching off the stalk
+      ctx.strokeStyle=morph.gillFil; ctx.lineWidth=1.3;
       ctx.beginPath();
-      ctx.moveTo(mx,my-1); ctx.lineTo(tx2,ty2);
-      ctx.moveTo(mx,my); ctx.lineTo(mx+s*3.4,my-3.2);
+      for(let f=0.3;f<0.95;f+=0.3){
+        const px=bx+(tx-bx)*f, py=by+(ty-by)*f;
+        ctx.moveTo(px,py); ctx.lineTo(px+s*3,py-2.8);
+      }
+      ctx.moveTo(mx,my-1); ctx.lineTo(tx,ty);
       ctx.stroke();
-      // Leuchtende Spitzen
-      ctx.fillStyle=gillTip;
-      ctx.beginPath(); ctx.arc(tx2,ty2,1.7,0,7); ctx.fill();
+      // Glowing gill tip
+      ctx.fillStyle=morph.gillTip;
+      ctx.beginPath(); ctx.arc(tx,ty,1.6,0,7); ctx.fill();
     }
   }
 
-  // ===== Großer Chibi-Kopf =====
-  const hg=ctx.createRadialGradient(-4.5,-11,2,0,-6,17);
+  // ===== Head: wide and flat - the real axolotl shape =====
+  const hg=ctx.createRadialGradient(-4.5,-12,2,0,-7,17);
   hg.addColorStop(0,shade(color,isNacht?26:40)); hg.addColorStop(1,color);
   ctx.fillStyle=hg;
-  ctx.beginPath(); ctx.ellipse(0,-6,14.5,12,0,0,7); ctx.fill();
-  // Glanzlicht auf dem Kopf
-  ctx.fillStyle='rgba(255,255,255,0.18)';
-  ctx.beginPath(); ctx.ellipse(-5,-12,4.5,2.2,-0.5,0,7); ctx.fill();
-
-  // ===== Gesicht =====
-  if(isNacht){
-    // Leuchtende Violett-Augen
-    ctx.fillStyle='#c9b8ff';
-    ctx.beginPath(); ctx.ellipse(-5.2,-7,2.3,2.8,0,0,7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(5.2,-7,2.3,2.8,0,0,7); ctx.fill();
-    ctx.fillStyle='#fff';
-    ctx.beginPath(); ctx.arc(-5.9,-8.2,0.9,0,7); ctx.fill();
-    ctx.beginPath(); ctx.arc(4.5,-8.2,0.9,0,7); ctx.fill();
-    ctx.strokeStyle='#c9b8ff'; ctx.lineWidth=1.3;
-    ctx.beginPath(); ctx.arc(0,-3,3.2,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
-  } else {
-    ctx.fillStyle='#2b2320';
-    ctx.beginPath(); ctx.ellipse(-5.2,-7,2.3,2.9,0,0,7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(5.2,-7,2.3,2.9,0,0,7); ctx.fill();
-    ctx.fillStyle='#fff';
-    ctx.beginPath(); ctx.arc(-6,-8.3,1.05,0,7); ctx.fill();
-    ctx.beginPath(); ctx.arc(4.4,-8.3,1.05,0,7); ctx.fill();
-    // Cute smile
-    ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.3;
-    ctx.beginPath(); ctx.arc(0,-2.8,3.5,0.18*Math.PI,0.82*Math.PI); ctx.stroke();
-    // Wangen
-    ctx.fillStyle='rgba(255,110,150,0.45)';
-    ctx.beginPath(); ctx.ellipse(-9.8,-2.5,2.4,1.5,0,0,7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(9.8,-2.5,2.4,1.5,0,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0,-7,15,10.8,0,0,7); ctx.fill();
+  // Sheen highlight on the head
+  ctx.fillStyle='rgba(255,255,255,0.16)';
+  ctx.beginPath(); ctx.ellipse(-5.5,-13,4.5,2,-0.5,0,7); ctx.fill();
+  if(morph.speckle){
+    ctx.fillStyle=morph.speckle;
+    ctx.beginPath(); ctx.arc(6.5,-12,0.8,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(-8,-4.5,0.7,0,7); ctx.fill();
   }
 
-  // ===== Typ-Accessoire über dem Kopf =====
-  const ax=11.5, ay=-20;
+  // ===== Face =====
+  // Normal: the wide "smiling" mouth line. While attacking (attack>0):
+  // slightly evil — slanted brows plus a type-specific mouth. Nothing
+  // diabolical, just a determined grumpy face for the shot moment.
+  const angry = attack>0;
+  // Small bead eyes set wide on the head (like the real animal)
+  if(isNacht){
+    ctx.fillStyle='#c9b8ff';
+    const eyeH=angry?1.0:2.3; // narrowed glowing slits while attacking
+    const eyeW=angry?2.4:1.9;
+    ctx.beginPath(); ctx.ellipse(-8.8,-9,eyeW,eyeH,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8.8,-9,eyeW,eyeH,0,0,7); ctx.fill();
+    if(!angry){
+      ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(-9.4,-10,0.8,0,7); ctx.fill();
+      ctx.beginPath(); ctx.arc(8.2,-10,0.8,0,7); ctx.fill();
+    }
+    ctx.strokeStyle='#c9b8ff'; ctx.lineWidth=1.3;
+    if(angry){
+      // Scowl: mouth corners low, center high (an inverted curve reads as
+      // a frown; a U-shape would still look like a smile) + slanted brows
+      ctx.beginPath(); ctx.moveTo(-5,0.8); ctx.quadraticCurveTo(0,-1.8,5,0.8); ctx.stroke();
+      ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.moveTo(-11.6,-13.4); ctx.lineTo(-6.6,-11.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11.6,-13.4); ctx.lineTo(6.6,-11.4); ctx.stroke();
+    } else {
+      // Glowing mouth line
+      ctx.beginPath(); ctx.moveTo(-7,-2.5); ctx.quadraticCurveTo(0,3.2,7,-2.5); ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle='#2b2320';
+    ctx.beginPath(); ctx.ellipse(-8.8,-9,1.9,2.4,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8.8,-9,1.9,2.4,0,0,7); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(-9.4,-10.1,0.85,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(8.2,-10.1,0.85,0,7); ctx.fill();
+    if(angry){
+      // Slanted angry brows (inner ends lower)
+      ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.3;
+      ctx.beginPath(); ctx.moveTo(-11.6,-13.4); ctx.lineTo(-6.6,-11.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11.6,-13.4); ctx.lineTo(6.6,-11.4); ctx.stroke();
+      if(typeKey==='bubble'){
+        // O-shaped mouth — blowing a bubble (authentic feeding/attack pout)
+        ctx.fillStyle='#2b2320';
+        ctx.beginPath(); ctx.ellipse(0,-0.4,2.4,2.9,0,0,7); ctx.fill();
+      } else if(typeKey==='ice'){
+        // Gritted jagged ice mouth
+        ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.2;
+        ctx.beginPath();
+        ctx.moveTo(-4.5,-0.4); ctx.lineTo(-2,-2); ctx.lineTo(0.5,-0.2);
+        ctx.lineTo(3,-1.8); ctx.lineTo(4.5,-0.4);
+        ctx.stroke();
+      } else if(typeKey==='spark'){
+        // Wide-open yelling mouth (clearly open, not a smile)
+        ctx.fillStyle='#2b2320';
+        ctx.beginPath(); ctx.ellipse(0,-0.2,3.6,2.7,0,0,7); ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,0.35)';
+        ctx.beginPath(); ctx.ellipse(-1,-1,1,0.6,-0.4,0,7); ctx.fill();
+      } else if(typeKey==='ink'){
+        // Snarl: raised-center scowl line with one small fang
+        ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.25;
+        ctx.beginPath(); ctx.moveTo(-5,0.8); ctx.quadraticCurveTo(0,-1.6,5,0.4); ctx.stroke();
+        ctx.fillStyle='#fff';
+        ctx.beginPath(); ctx.moveTo(2.4,0.2); ctx.lineTo(4.4,-0.2); ctx.lineTo(3.3,2.2); ctx.closePath(); ctx.fill();
+      }
+    } else {
+      // The wide mouth line typical for axolotls (always "smiling")
+      ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.25;
+      ctx.beginPath(); ctx.moveTo(-7,-2.5); ctx.quadraticCurveTo(0,3.2,7,-2.5); ctx.stroke();
+    }
+    // Soft cheeks
+    ctx.fillStyle='rgba(255,110,150,0.3)';
+    ctx.beginPath(); ctx.ellipse(-11.5,-3,2.2,1.3,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(11.5,-3,2.2,1.3,0,0,7); ctx.fill();
+  }
+
+  // ===== Type accessory above the head =====
+  const ax=0, ay=-27;
   if(typeKey==='bubble'){
     ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=1.6;
     ctx.beginPath(); ctx.arc(ax,ay,3.4,0,7); ctx.stroke();
@@ -1273,8 +1382,57 @@ function drawAxolotl(x,y,color,angle,scale,typeKey,phase){
     ctx.strokeStyle='#b39dff'; ctx.lineWidth=1.4;
     ctx.beginPath(); ctx.arc(ax,ay,4.6,time*2,time*2+4.6); ctx.stroke();
   }
-  ctx.restore(); // Körper
+  ctx.restore(); // body group
   ctx.restore(); // global
+}
+/* Rounded-rectangle path helper (used by the upgrade badges). */
+function roundRectPath(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+/* Upgrade display: two three-cell pills below the axolotl — left pill gold
+   = ability path A, right pill cyan = ability path B. Filled cells glow,
+   empty cells keep a dim rim, so the current levels read at a glance
+   instead of the old tiny dots. Badges appear once a tower has any upgrade. */
+function drawUpgradePips(t){
+  if(t.aLvl+t.bLvl===0) return;
+  const pillW=28, pillH=9, gap=3, cellGap=8;
+  const x0=t.x-(pillW*2+gap)/2, y0=t.y+24;
+  ctx.save();
+  // Dark backing so the badges stay readable against sand and water
+  for(let k=0;k<2;k++){
+    const px=x0+k*(pillW+gap);
+    ctx.fillStyle='rgba(4,22,36,0.92)';
+    ctx.strokeStyle='rgba(130,200,240,0.55)';
+    ctx.lineWidth=1;
+    roundRectPath(px,y0,pillW,pillH,4.5);
+    ctx.fill(); ctx.stroke();
+  }
+  const fills=['#ffd75e','#7de0ff'];
+  const rims=['#8a6d1f','#2a6d85'];
+  const lvls=[t.aLvl,t.bLvl];
+  for(let k=0;k<2;k++){
+    for(let i=0;i<3;i++){
+      const cx=x0+k*(pillW+gap)+pillW/2+(i-1)*cellGap, cy=y0+pillH/2;
+      if(i<lvls[k]){
+        ctx.shadowColor=fills[k]; ctx.shadowBlur=7;
+        ctx.fillStyle=fills[k];
+        ctx.beginPath(); ctx.arc(cx,cy,3,0,7); ctx.fill();
+        ctx.shadowBlur=0;
+        ctx.fillStyle='rgba(255,255,255,0.9)';
+        ctx.beginPath(); ctx.arc(cx-0.9,cy-0.9,1,0,7); ctx.fill();
+      }else{
+        ctx.strokeStyle=rims[k]; ctx.lineWidth=1.2;
+        ctx.beginPath(); ctx.arc(cx,cy,2.4,0,7); ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
 }
 function drawTower(t){
   if(t===selected){
@@ -1283,10 +1441,8 @@ function drawTower(t){
     ctx.fillStyle='rgba(120,220,255,0.07)';
     ctx.beginPath(); ctx.arc(t.x,t.y,t.range,0,7); ctx.fill();
   }
-  drawAxolotl(t.x,t.y,t.def.color,t.angle,1.25,t.type,t.x*0.37+t.y*0.73);
-  // Upgrade-Markierungen
-  for(let i=0;i<t.aLvl;i++){ ctx.fillStyle='#ffd75e'; ctx.beginPath(); ctx.arc(t.x-14+i*7,t.y+22,2.6,0,7); ctx.fill(); }
-  for(let i=0;i<t.bLvl;i++){ ctx.fillStyle='#7de0ff'; ctx.beginPath(); ctx.arc(t.x-14+i*7,t.y+28,2.6,0,7); ctx.fill(); }
+  drawAxolotl(t.x,t.y,t.def.color,t.angle,1.25,t.type,t.x*0.37+t.y*0.73,t.attackT>0);
+  drawUpgradePips(t);
 }
 function drawEnemy(e){
   const d=e.def;
@@ -1480,7 +1636,7 @@ function drawPlacement(){
   ctx.globalAlpha=0.9;
   ctx.strokeStyle=ok?'#7de08a':'#ff7d6e'; ctx.lineWidth=2;
   ctx.beginPath(); ctx.arc(mouse.x,mouse.y,d.range,0,7); ctx.stroke();
-  drawAxolotl(mouse.x,mouse.y,d.color,-Math.PI/2,1.25,placing,0);
+  drawAxolotl(mouse.x,mouse.y,d.color,-Math.PI/2,1.25,placing,0,false);
   ctx.globalAlpha=1;
 }
 function drawWaveBanner(){
@@ -1507,6 +1663,20 @@ function loop(now){
         spawnEnemy(spawnQueue.shift().type);
       }
       if(!spawnQueue.length && !enemies.length) endWave();
+    }
+    // Auto-wave: tick the break between waves, then launch the next one
+    else if(autoNextIn>0){
+      autoNextIn-=sdt;
+      const sb=document.getElementById('startBtn');
+      if(!sb.disabled){
+        const shown='🤖 Auto: Welle '+(round+1)+' in '+Math.max(0,Math.ceil(autoNextIn))+'…';
+        if(sb.textContent!==shown) sb.textContent=shown;
+      }
+      if(autoNextIn<=0){
+        autoNextIn=0;
+        if(!getPlayerName()){ autoNextIn=6; askName(function(){ startWave(); },true); } // name needed for the score
+        else startWave();
+      }
     }
     updateEnemies(sdt);
     updateTowers(sdt);

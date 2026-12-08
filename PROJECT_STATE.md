@@ -32,6 +32,36 @@ Stand: 08.12.2026 (alle Fakten mit Messzeitraum; Meinen-Angaben sind als
   Token läuft ab ~08.03.2027 (TODO).
 - Account-ID / KV-Namespace-ID / alle Token: /opt/data/secrets/axolotl-defense.md.
 
+## Verifiziert 08.12 (3. Runde — Spiel-Features: Skins, Upgrade-Pips, Auto-Welle)
+Alle Änderungen in index.html; node --check grün; Tests im Browser gegen
+serve.py (Port 8123, /api-Proxy auf Live-API).
+- **Axolotl-Skins:** drawAxolotl auf authentisches Modell umgebaut (breiter
+  flacher Kopf, Perlenaugen seitlich, 3 Paar fiedrige Aussengiemen mit
+  Filamenten, gedungener Körper + heller Bauch, 4 Beine mit Zehen,
+  Flossenschwanz mit Flossenstrahlen). Pro Turmtyp ein echtes Axolotl-Morph
+  über AXOLOTL_MORPHS (bubble=leukistisch, ice=bläulich-weiß, spark=golden
+  mit Tupfern, ink=melanoid-ähnlich, nacht=void mit Sternchentupfern).
+  Verifiziert per Canvas-Screenshot + Vision je Typ (Ruhe-Gesicht).
+- **Angriffs-Gesichter:** fire() setzt attackT=0.45; attackT läuft in
+  updateTowers runter; drawAxolotl(...,attack) zeigt dann leicht böse
+  Gesichter: schräge Augenbrauen + typspezifischer Mund (bubble=O-Mund
+  Beimblasen, ice=gezackte Grimasse, spark=offener Schrei-Mund,
+  ink=Grinsen mit Reißzahn, nacht=Leucht-Schlitze + ∩-Stirnrunzeln).
+  Verifiziert per Freeze-Screenshot (attackT=5) + Vision: alle 5 Typen
+  korrekt; Idle-Lächeln unverändert.
+- **Upgrade-Anzeige:** alte 2.6px-Punkte ersetzt durch drawUpgradePips():
+  zwei dunkle Pillen (je 3 Zellen; links gold=Skill A, rechts cyan=Skill B),
+  gefüllte Zellen leuchten, leere = dunkle Ringe; sichtbar ab der ersten
+  Upgrade. Verifiziert: bubble a2/b1 → 2×gold+1×cyan, ice a3/b1 →
+  3×gold+1×cyan, upgradelose Türme keine Bar. Schwanz wird jetzt VOR dem
+  Sandhaufen gezeichnet (überdeckt die Pills nicht mehr).
+- **Auto-Welle:** #autoBtn-Toggle (localStorage 'axoTdAuto', überlebt
+  Reload — verifiziert). Nach endWave: 2.5s-Countdown (mit Spiel-
+  geschwindigkeit), dann startWave() automatisch; Countdown-Text auf dem
+  Start-Button. Manueller Start bricht Countdown ab (verifiziert:
+  autoNextIn→0). Ohne Namen: Name-Dialog, danach Start (6s-Wiederholung).
+  End-to-End getestet: Wellen 1→2→3 liefen automatisch durch, keine Leaks.
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
@@ -57,3 +87,4 @@ Hinweis: Kompression verliert den exakten Zähler; Werte sind Schätzungen.
 
 Datum | Meilenstein/Commit | Session-Stand (ca.) | Kumuliert (ca.)
 08.12 | Setup: Klon, Projekt-Doku, serve.py, Live-Verifikation | ~250 K (geschätzt) | ~250 K (geschätzt)
+08.12 | Skins (authent. Modell+Morphs), Angriffs-Gesichter, Upgrade-Pips, Auto-Welle — browser-verifiziert | ~350 K (geschätzt) | ~600 K (geschätzt)
