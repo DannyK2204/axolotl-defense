@@ -4,6 +4,9 @@
 - (keine Blocker — Workspace-Setup 08.12 abgeschlossen)
 
 ## NEXT (Ideenspeicher aus UEBERGABE §9)
+- PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
+  (github.com/settings/tokens, Scope repo) und
+  /opt/data/secrets/git-credentials ersetzen (danach `grep ghp_` asserten, D6).
 - Ggf. Netlify-Adresse abschalten, sobald niemand sie mehr braucht.
 - Ggf. eigene Domain (z.B. axolotl-defense.de, ~10 €/Jahr) auf
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.

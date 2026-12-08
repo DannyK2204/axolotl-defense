@@ -25,14 +25,15 @@ Cloudflare/wrangler lokal nicht existiert — entspricht der Übergabe-Empfehlun
 User-Agent, weil Cloudflare den Default-UA «Python-urllib» mit 403 abweist
 (gemessen 08.12: Python-urllib → 403, curl/Mozilla → 200).
 
-**D6 (08.12):** GitHub lehnt Passwort-Auth für Git-Operationen ab
-(Push-Versuch von 0cf1d1e: «Password authentication is not supported»), und
-auch die REST-API antwortete 401 auf Passwort-Basic-Auth — der Abgang des
-git-credentials-Store-Helpers nach dem Fehlschlag (leere Datei) ist git-
-Verhalten, kein Datei-Fehler; das Passwort bleibt in
-/opt/data/secrets/axolotl-defense.md notiert. Weg: SSH-Key
-(ed25519, /opt/data/home/.ssh/id_ed25519_axolotl) ist generiert; der User
-hinterlegt entweder den Public Key auf github.com (Dann remote auf SSH
-umstellen + pushen) oder liefert ein PAT (dann in
-/opt/data/secrets/git-credentials als https://DannyK2204:<PAT>@github.com).
-Bis dahin: Commits lokal, Push ausstehend.
+**D6 (08.12, GELÖST — PAT):** GitHub lehnt Passwort-Auth für Git-Operationen ab
+(«Password authentication is not supported»; auch API-401 mit dem
+Übergabe-Passwort). Der User stellte am 08.12 einen Classic-PAT bereit
+(Scope `repo`, **läuft ab 07.01.2027**) → /opt/data/secrets/git-credentials
+(`https://DannyK2204:<PAT>@github.com`, chmod 600), Helper:
+`credential.helper store --file=/opt/data/secrets/git-credentials`.
+Verifiziert 08.12: API 200, Push 444dcbe..0460eeb, danach
+«Everything up-to-date». **Falle:** eine falsch transkribierte
+Credentials-Zeile (`gpe_` statt `ghp_`) erzeugt dieselbe generische
+Fehlermeldung — nach jedem Schreibvorgang `grep ghp_AQWonp` asserten.
+Der generierte SSH-Key (/opt/data/home/.ssh/id_ed25519_axolotl) bleibt
+ungentzt als Alternative vorhanden.

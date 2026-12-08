@@ -28,8 +28,13 @@ Workspace). Kurzreferenz:
   GitHub autorisiert.
 - Admin-Key zum Löschen von Highscore-Einträgen: Cloudflare-Secret
   "SCORES_ADMIN_KEY" (Wert: Secrets-Datei).
-- Git-HTTPS-Auth liegt zusätzlich in ~/.git-credentials (außerhalb
-  des Workspace), damit clone/push ohne Interaktion funktioniert.
+- Git-Push-Auth: Classic-PAT (Scope repo, läuft ab 07.01.2027) in
+  /opt/data/secrets/git-credentials — das Übergabe-Passwort*** von
+  GitHub abgelehnt (Details: DECISIONS.md D6). Ein SSH-Key bleibt als
+  Alternative generiert (ungentzt).
+- Hinweis 08.12: Der User erwähnte eine Datei «axolotl-defense-uebergabe.txt»
+  mit Token-Notiz — im Workspace gefunden wurde sie bisher NICHT; der
+  Inhalt wurde angefordert (siehe PROJECT_STATE/TODO).
 
 4) INFRASTRUKTUR (alles kostenlos, provider-unabhängig)
 -------------------------------------------------------
