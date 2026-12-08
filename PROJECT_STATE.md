@@ -49,6 +49,8 @@ serve.py (Port 8123, /api-Proxy auf Live-API).
   ink=Grinsen mit Reißzahn, nacht=Leucht-Schlitze + ∩-Stirnrunzeln).
   Verifiziert per Freeze-Screenshot (attackT=5) + Vision: alle 5 Typen
   korrekt; Idle-Lächeln unverändert.
+  (NACHTRAG 5. Runde: attackT entfernt — dauerhafter t.angry-Zustand,
+  siehe Abschnitt "5. Runde".)
 - **Upgrade-Anzeige:** alte 2.6px-Punkte ersetzt durch drawUpgradePips():
   zwei dunkle Pillen (je 3 Zellen; links gold=Skill A, rechts cyan=Skill B),
   gefüllte Zellen leuchten, leere = dunkle Ringe; sichtbar ab der ersten
@@ -71,6 +73,54 @@ serve.py (Port 8123, /api-Proxy auf Live-API).
 - Anmerkung: die Deployments-API gab zuerst 9106 "Authentication
   failed" zurück, obwohl der Token per /user/tokens/verify active ist —
   nach kurzer Zeit ohne Änderung self-healed (vorübergehend).
+
+## Verifiziert 08.12 (5. Runde — Angry-Hysterese, neue Axolotls, Sonar-Ring, Sound, Mobile)
+Alle Änderungen in index.html; node --check grün; browser-verifiziert
+(serve.py 8123) inkl. Canvas-Captures + Vision + Handy-Emulation (390×844).
+- **Dauerhafter Angry-Zustand:** attackT (0.45-s-Flash pro Schuss)
+  entfernt; t.angry wird in updateTowers jeden Frame neu berechnet
+  (true, solange ein Gegner in Reichweite). Verifiziert per State-Sampling
+  (0.4-s-Intervalle): Gegner läuft durch zwei Turm-Reichweiten → angry
+  bleibt durchgehend true (kein Flackern), wird false, wenn der letzte
+  Gegner raus ist. Lächeln verkleinert (Breite 14→9 px) + Vision:
+  Idle = "kleines Lächeln, ruhig/süß"; Angry = "Augenbrauen + O-Mund,
+  leicht böse aber süß, nicht diabolisch".
+- **Zwei neue Axolotls:** Gift (🧪 260, Giftpilz-Schaden über Zeit,
+  Unlock ab Welle 60) und Prisma (💠 420, durchdringender Strahl auf ALLE
+  Gegner in einer Linie, Unlock ab Welle 80). Je A/B-Pfad (Gift: Schaden /
+  Gift-Stärke+Dauer; Prisma: Schaden / Strahlbreite+Reichweite).
+  Mechanik verifiziert: Gift setzt poisonT/poisonDps am Gegner (DoT
+  sinkt HP sichtbar, grüner Ring + aufsteigende Giftbläschen); Prisma
+  HP-Sprünge −16/−13 pro Strahldurchgang + Beam-Effekt + Beam-Sound.
+- **Run-scoped Unlocks:** isLocked() prüft jetzt die AKTUELLE Runde
+  (statt best). Verifiziert: bei Runde 0/60/80/100/Neustart sind die
+  Lock-States exakt richtig (gift→60, prisma→80, nacht→100, bei Neustart
+  alle wieder gesperrt). Card-Labels zeigen "🌊 Welle 60/80/100".
+- **Reichweiten-Ring → Sonar:** drawRangeRing() (weiches Sonar-Feld +
+  Leuchtring + rotierende Blasen-Punkte) ersetzt den plainen Kreis bei
+  Auswahl UND Platzierung. Vision: "underwater sonar/bubble theme, 8/10".
+- **Auto-Welle schneller:** nach endWave 2.5 s → 0.9 s, beim Toggle
+  1.5 s → 0.7 s (skaliert weiter mit dem Speed-Multiplikator).
+  Verifiziert: autoNextIn=0.9 nach endWave.
+- **Neue Musik + Attack-Sounds:** Musik leiser/ruhiger/Unterwasser
+  (verstimpte Pads @0.015, Wassertropfen-Plucks mit Tiefgang, tiefer
+  Drone, 720-ms-Intervall). Sounds pro Typ: ice=Kristallschlag,
+  ink=leiser Gloop (war zu laut), gift=fizzelndes Zischen,
+  bubble=aufsteigender Bloop, prisma=Beam-Sweep, zap=doppeltes
+  Knistern (echtes Blitzgeräusch wie gewünscht).
+- **Info-Button:** ❓ in der Topbar öffnet ein Erklärungs-Modal (Ziel,
+  Platzieren, Upgrades, Auto-Welle, alle 7 Axolotls, Run-Scoped
+  Unlocks). Verifiziert: display flex, 6 Abschnitte, Unlock-Texte da.
+- **Mobiles Upgrade-Panel:** fixed Bottom-Sheet am Viewport-Boden
+  (über der Karten-Leiste) — komplettes Canvas bleibt sichtbar
+  (gemessen: canvasFullyVisible=true, Panel y=671–838 bei 844 px
+  Viewport); Upgrade-Pfade + Verkaufen/Schließen nebeneinander
+  (Höhe 216→167 px). Desktop unverändert (absolute, oben rechts,
+  gestapelt — gemessen).
+- **Hintergrund:** 5 natürliche God-Rays (schmal, fast senkrecht,
+  weicher Gradient, Faden bei 72 % Tiefe, leicht schwankend, additiv)
+  ersetzen die Scheinwerfer-Keile. Vision: "sunlight filtering through
+  water, soft edges, fade out gradually".
 
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →

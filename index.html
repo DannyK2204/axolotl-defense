@@ -125,6 +125,11 @@
   .brow .bname{flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .brow .blvl{color:var(--good); font-weight:700; flex:0 0 auto;}
   .bload{color:#9fc9e8; font-size:13.5px; padding:14px 0; text-align:center;}
+  .helpSec{margin:11px 0; text-align:left;}
+  .helpSec h3{font-size:14px; color:var(--accent); margin-bottom:3px;}
+  .helpSec p{font-size:12.5px; color:#cfe8f8; line-height:1.45; margin:0;}
+  .helpList{margin:4px 0 0; padding-left:18px; font-size:12.5px; color:#cfe8f8; line-height:1.5;}
+  .helpList li{margin:3px 0;}
   @media (max-width:700px){
     .modal .box{padding:14px;}
     .modal input{font-size:16px;}
@@ -151,8 +156,17 @@
     #startBtn{flex:1 1 58%; font-size:15px; padding:12px;}
     #speedBtn{flex:0 0 66px; font-size:14px;}
     #autoBtn{flex:0 0 92px; font-size:13px;}
-    #panel{width:186px; right:4px; top:4px; padding:8px; font-size:13px;}
-    #panel h3{font-size:13px;}
+    /* Mobile: upgrade panel becomes a fixed bottom sheet pinned to the
+       viewport bottom (over the card bar) so the WHOLE play field and the
+       axolotl's range ring stay visible; upgrade paths and the action
+       buttons sit side by side to keep it short. */
+    #panel{position:fixed; left:6px; right:6px; top:auto; bottom:6px; width:auto; padding:8px 10px; font-size:13px;
+      max-height:46vh; overflow-y:auto; box-shadow:0 -8px 26px rgba(0,0,0,0.55); z-index:40;}
+    #panel .upgRow{display:flex; gap:6px;}
+    #panel .upgRow .row{flex:1 1 0; min-width:0;}
+    #panel .actRow{display:flex; gap:6px;}
+    #panel .actRow button{flex:1 1 0; margin-top:6px; padding:9px !important; font-size:13px !important;}
+    #panel h3{font-size:13px; margin-bottom:2px;}
     #panel .row{font-size:12.5px; margin:5px 0;}
     #panel button{padding:11px; font-size:14px;}
     #overlay h2{font-size:24px;}
@@ -170,6 +184,7 @@
   <div class="stat">🏆 Rekord: <b id="bestVal">0</b></div>
   <div class="stat" id="boardBtn" title="Bestenliste anzeigen" style="cursor:pointer">🏆 <span class="btxt">Bestenliste</span></div>
   <div class="stat" id="sndBtn" title="Sound an/aus" style="cursor:pointer">🔊</div>
+  <div class="stat" id="infoBtn" title="Spielhilfe" style="cursor:pointer">❓</div>
   <div id="hint">Axolotl antippen/anklicken, dann auf eine freie Stelle tippen. Erneutes Antippen der Karte / Rechtsklick / Esc bricht ab. Fische, die das Korallenriff erreichen, kosten Leben!</div>
 </div>
 
@@ -207,6 +222,45 @@
     <div id="boardList"><div class="bload">Lade Bestenliste…</div></div>
     <button class="skip" id="boardRename">✏️ Namen ändern</button>
     <button class="ok" id="boardClose">Schließen</button>
+  </div>
+</div>
+
+<div class="modal" id="infoModal">
+  <div class="box" style="max-height:84vh; overflow-y:auto;">
+    <h2>🌸 Axolotl-Defense – So geht's 🌸</h2>
+    <div class="helpSec">
+      <h3>🎯 Ziel</h3>
+      <p>Stoppe die Fische, bevor sie das Korallenriff erreichen. Jeder durchgeschlüpfte Fisch kostet Leben.</p>
+    </div>
+    <div class="helpSec">
+      <h3>🫧 Axolotls platzieren</h3>
+      <p>Tippe unten auf eine Axolotl-Karte und dann auf eine freie Sandstelle. Erneutes Antippen der Karte / Rechtsklick / Esc bricht ab.</p>
+    </div>
+    <div class="helpSec">
+      <h3>⬆️ Verbessern &amp; verkaufen</h3>
+      <p>Tippe ein platziertes Axolotl an – das öffnet das Upgrade-Panel mit zwei Pfaden: <b style="color:#ffd75e">Gold (A)</b> für Schaden/Effekt und <b style="color:#7de0ff">Cyan (B)</b> für die Spezialität. Deine Stufen siehst du auch als kleine Pill-Badges unter dem Axolotl. Verkaufen gibt 70% zurück.</p>
+    </div>
+    <div class="helpSec">
+      <h3>🤖 Auto-Welle &amp; Tempo</h3>
+      <p>Mit <b>🤖 Auto</b> kommen die Wellen von allein (ohne Button zu drücken) und werden mit dem <b>▶-Speed</b>-Button (1x/2x/3x) immer schneller. Ein Name wird nur für die Bestenliste abgefragt.</p>
+    </div>
+    <div class="helpSec">
+      <h3>🧬 Deine Axolotls</h3>
+      <ul class="helpList">
+        <li>🫧 <b>Blasen</b> – schnelle Blasen, günstiger Klassiker.</li>
+        <li>❄️ <b>Eis</b> – Eiskristalle verlangsamen Fische stark.</li>
+        <li>⚡ <b>Licht</b> – Blitzkette springt auf mehrere Fische über.</li>
+        <li>🖤 <b>Tinte</b> – Tintenbomben mit Flächenschaden.</li>
+        <li>🧪 <b>Gift</b> – Schaden über Zeit, stapelbar.</li>
+        <li>💠 <b>Prisma</b> – Strahl durchdringt alle Fische in einer Linie.</li>
+        <li>🌑 <b>Nacht</b> – Schwarzes Loch saugt ALLE Fische an.</li>
+      </ul>
+    </div>
+    <div class="helpSec">
+      <h3>🔓 Freischaltungen (wichtig!)</h3>
+      <p>Gift ab <b>Welle 60</b>, Prisma ab <b>Welle 80</b> und Nacht ab <b>Welle 100</b> werden <b>nur für den laufenden Run</b> freigeschaltet. Startest du neu, sind sie wieder gesperrt – erreiche die Welle in einem Run, um das Axolotl dort zu benutzen.</p>
+    </div>
+    <button class="ok" id="infoClose">Verstanden! 🌸</button>
   </div>
 </div>
 
@@ -282,10 +336,32 @@ const TOWERS = {
     applyA:(t,l)=>{ t.dmg=[8,14,26,70][l]; },
     applyB:(t,l)=>{ t.splash=[55,80,110,150][l]; t.rate=[0.7,0.8,0.9,1.1][l]; },
   },
+  gift:{
+    name:'Gift-Axolotl', ico:'🧪', cost:260, color:'#8fdc5a', proj:'#c4f59a', pspeed:340,
+    range:120, rate:1.3, dmg:2, poisonDps:3, poisonDur:2.5, unlock:60,
+    desc:'Giftige Sporen: Schaden über Zeit, stapelbar. Ab Welle 60 frei (nur dieser Run!).',
+    A:{name:'Giftschwirbel', icon:'💪', costs:[200,480,1000],
+       lvDesc:['Schaden 4','Schaden 8','Schaden 16']},
+    B:{name:'Seuchenprobe', icon:'🧬', costs:[240,560,1150],
+       lvDesc:['Gift 5/s (3,5s)','Gift 8/s (4,5s)','Gift 12/s (6s) + Reichweite']},
+    applyA:(t,l)=>{ t.dmg=[2,4,8,16][l]; },
+    applyB:(t,l)=>{ t.poisonDps=[3,5,8,12][l]; t.poisonDur=[2.5,3.5,4.5,6][l]; if(l===3) t.range+=25; },
+  },
+  prisma:{
+    name:'Prisma-Axolotl', ico:'💠', cost:420, color:'#9fe8ff', proj:'#d8f6ff',
+    range:180, rate:0.5, dmg:12, beamWidth:7, unlock:80,
+    desc:'Prisma-Strahl: durchdringt ALLE Fische in einer Linie. Ab Welle 80 frei (nur dieser Run!).',
+    A:{name:'Fokus-Strahl', icon:'💪', costs:[350,750,1500],
+       lvDesc:['Schaden 20','Schaden 34','Schaden 60']},
+    B:{name:'Brechung', icon:'🔷', costs:[380,820,1650],
+       lvDesc:['Breiter Strahl','Noch breiter','Max. Breite + Reichweite']},
+    applyA:(t,l)=>{ t.dmg=[12,20,34,60][l]; },
+    applyB:(t,l)=>{ t.beamWidth=[7,11,15,20][l]; if(l===3) t.range+=45; },
+  },
   nacht:{
     name:'Nacht-Axolotl', ico:'🌑', cost:500, color:'#4a3d6e', proj:'#8a6cff',
-    range:230, rate:0.15, dmg:25, blackhole:true,
-    desc:'🌑Unlock: Öffnet ein Schwarzes Loch – saugt ALLE Fische an und zerstört sie. Nur bei Welle 100!',
+    range:230, rate:0.15, dmg:25, blackhole:true, unlock:100,
+    desc:'🌑 Schwarzes Loch – saugt ALLE Fische an und zerstört sie. Ab Welle 100 frei (nur dieser Run!).',
     A:{name:'Void-Kraft', icon:'💪', costs:[400,850,1800],
        lvDesc:['Schaden 50','Schaden 90','Schaden 160']},
     B:{name:'Ereignishorizont', icon:'🌀', costs:[450,950,2000],
@@ -397,7 +473,7 @@ function endWave(){
   }
   const b=document.getElementById('startBtn');
   b.disabled=false; b.textContent='▶ Welle '+(round+1)+' starten'+((round+1)%10===0?' ⚠ BOSS':'');
-  if(autoWave && !gameOver) autoNextIn=2.5; // auto mode: next wave starts on its own shortly
+  if(autoWave && !gameOver) autoNextIn=0.9; // auto mode: short break, then the next wave starts on its own (scales with game speed)
   updateHUD(); refreshCards();
 }
 
@@ -417,6 +493,14 @@ function updateEnemies(dt){
   for(let i=enemies.length-1;i>=0;i--){
     const e=enemies[i];
     if(e.slowT>0){ e.slowT-=dt; if(e.slowT<=0) e.slowF=1; }
+    // Poison damage-over-time (applied in chunks so armor and kill handling stay sane)
+    if(e.poisonT>0){
+      e.poisonT-=dt;
+      e.poisonAcc=(e.poisonAcc||0)+(e.poisonDps||0)*dt;
+      if(e.poisonAcc>=1){ const c=Math.floor(e.poisonAcc); e.poisonAcc-=c; damageEnemy(e,c,null); }
+      if(e.poisonT<=0) e.poisonAcc=0;
+      if(e.dead) continue;
+    }
     let move = e.def.speed*(e.spdMul||1)*e.slowF*dt;
     e.wob+=dt*6;
     while(move>0 && e.wp<PATH.length){
@@ -464,7 +548,8 @@ function placeTower(key,x,y){
   const t={
     type:key, def:d, x, y, range:d.range, rate:d.rate, dmg:d.dmg,
     slow:d.slow?d.slow.slice():null, slowDur:d.slowDur||1.6, chains:d.chains||0, splash:d.splash||0,
-    cool:0, aLvl:0, bLvl:0, spent:d.cost, angle:-Math.PI/2, attackT:0,
+    beamWidth:d.beamWidth||0, poisonDps:d.poisonDps||0, poisonDur:d.poisonDur||1,
+    cool:0, aLvl:0, bLvl:0, spent:d.cost, angle:-Math.PI/2, angry:false,
   };
   towers.push(t);
   SFX.place();
@@ -473,13 +558,14 @@ function placeTower(key,x,y){
 function updateTowers(dt){
   for(const t of towers){
     t.cool-=dt;
-    if(t.attackT>0) t.attackT-=dt;
     // Ziel: am weitesten gekommener Feind in Reichweite
     let target=null, bestTr=-1;
     for(const e of enemies){
       if(e.hp<=0) continue;
       if(Math.hypot(e.x-t.x,e.y-t.y)<=t.range+e.def.r && e.traveled>bestTr){ bestTr=e.traveled; target=e; }
     }
+    // Grumpy face persists while ANY enemy is in range (not a per-shot flash)
+    t.angry=!!target;
     if(!target) continue;
     t.angle=Math.atan2(target.y-t.y,target.x-t.x);
     if(t.cool<=0){
@@ -489,7 +575,6 @@ function updateTowers(dt){
   }
 }
 function fire(t,target){
-  t.attackT=0.45; // angry face while the shot is fresh
   if(t.type==='nacht'){
     // SCHWARZES LOCH: alle Gegner im Umkreis werden angesaugt + massiv beschädigt
     effects.push({kind:'blackhole',x:t.x,y:t.y,t:0.9,r:t.range});
@@ -526,12 +611,27 @@ function fire(t,target){
     }
     effects.push({kind:'zap',pts,t:0.16});
     SFX.zap();
+  } else if(t.type==='prisma'){
+    // Piercing beam: damages EVERY enemy along the line to the target
+    const ang=Math.atan2(target.y-t.y,target.x-t.x);
+    const dx=Math.cos(ang), dy=Math.sin(ang), bw=t.beamWidth||7;
+    for(const e of enemies.slice()){
+      if(e.hp<=0) continue;
+      const ex=e.x-t.x, ey=e.y-t.y;
+      const along=ex*dx+ey*dy;                 // distance along the beam
+      if(along<0||along>t.range+e.def.r) continue;
+      const perp=Math.abs(-ex*dy+ey*dx);       // perpendicular offset
+      if(perp<=bw+e.def.r) damageEnemy(e,t.dmg,t);
+    }
+    effects.push({kind:'beam',x:t.x,y:t.y,angle:ang,len:t.range,w:bw,t:0.22,dur:0.22});
+    SFX.beam();
   } else {
     SFX.shoot(t.type);
     projectiles.push({
       x:t.x, y:t.y, target, speed:t.def.pspeed||380, dmg:t.dmg,
       kind:t.type, slow:t.slow?{f:Math.min.apply(null,t.slow),dur:t.slowDur}:null,
       splash:t.splash, color:t.def.proj,
+      poison:t.poisonDps?{dps:t.poisonDps,dur:t.poisonDur}:null,
     });
   }
 }
@@ -551,6 +651,7 @@ function updateProjectiles(dt){
           for(const e of enemies.slice()) if(Math.hypot(e.x-tgt.x,e.y-tgt.y)<=p.splash+e.def.r) damageEnemy(e,p.dmg,p);
         } else {
           if(p.slow){ tgt.slowF=p.slow.f; tgt.slowT=Math.max(tgt.slowT,p.slow.dur); }
+          if(p.poison){ tgt.poisonT=Math.max(tgt.poisonT||0,p.poison.dur); tgt.poisonDps=p.poison.dps; tgt.poisonAcc=tgt.poisonAcc||0; }
           damageEnemy(tgt,p.dmg,p);
         }
       } else if(p.splash){
@@ -635,6 +736,8 @@ function openBoard(){
 }
 document.getElementById('boardBtn').onclick=openBoard;
 document.getElementById('boardClose').onclick=function(){ document.getElementById('boardModal').style.display='none'; };
+document.getElementById('infoBtn').onclick=function(){ document.getElementById('infoModal').style.display='flex'; };
+document.getElementById('infoClose').onclick=function(){ document.getElementById('infoModal').style.display='none'; };
 document.getElementById('boardRename').onclick=function(){
   document.getElementById('boardModal').style.display='none';
   askName(null,true);
@@ -678,11 +781,14 @@ let lastShotSfx=0;
 const SFX={
   shoot(kind){
     const now=performance.now(); if(now-lastShotSfx<70) return; lastShotSfx=now;
-    if(kind==='ice') tone(950,0.09,'triangle',0.05,500);
-    else if(kind==='ink') tone(180,0.12,'sine',0.07,90);
+    if(kind==='ice'){ tone(1150,0.08,'triangle',0.045,850); noiseSfx(0.05,0.022,4200); }   // crystalline shatter
+    else if(kind==='ink'){ tone(150,0.11,'sine',0.038,75); noiseSfx(0.06,0.018,300); }     // soft, quiet gloop
+    else if(kind==='gift'){ tone(520,0.12,'sine',0.045,170); noiseSfx(0.07,0.02,1200); }   // fizzy poison hiss
+    else if(kind==='bubble'){ tone(340,0.09,'sine',0.05,760); }                            // rising bubble bloop
     else tone(650,0.07,'sine',0.05,320);
   },
-  zap(){ noiseSfx(0.12,0.07,2400); tone(1400,0.1,'sawtooth',0.03,300); },
+  beam(){ tone(700,0.16,'sawtooth',0.04,1600); tone(1400,0.12,'sine',0.024,2200); noiseSfx(0.08,0.028,3000); },
+  zap(){ noiseSfx(0.09,0.07,2800); tone(1600,0.09,'sawtooth',0.035,250); setTimeout(()=>noiseSfx(0.05,0.04,3600),40); },
   blackhole(){ tone(120,0.6,'sine',0.1,35); tone(60,0.7,'triangle',0.08,30); setTimeout(()=>noiseSfx(0.35,0.05,250),120); },
   pop(){ noiseSfx(0.08,0.06,900); tone(420,0.09,'sine',0.05,90); },
   place(){ tone(220,0.12,'sine',0.09,90); },
@@ -693,19 +799,38 @@ const SFX={
   coin(){ tone(880,0.09,'sine',0.06); setTimeout(()=>tone(1320,0.14,'sine',0.05),90); },
   over(){ [440,349,293,220].forEach((f,i)=>setTimeout(()=>tone(f,0.3,'triangle',0.08),i*220)); },
 };
-/* Sanfte Unterwasser-Hintergrundmusik: Pad-Akkorde + zarte Melodie */
+/* Ruhige Unterwasser-Hintergrundmusik: tiefe, weich schimmernde Pads +
+   seltene "Wassertropfen"-Plucks. Leise, langsam, melancholisch-schön. */
 let musicTimer=null, musicStep=0;
-const CHORDS=[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,207.7,246.9]];
-const MELODY=[440,523.3,587.3,659.3,784,659.3,587.3,523.3];
-function padNote(freq,t,dur,vol,type){
+// Langsame, kleine Moll-Folge (A-Moll / F / G / E-Moll) — beruhigend, kein Marsch
+const CHORDS=[[110,164.8,220,261.6],[87.3,130.8,174.6,220],[98,146.8,196,246.9],[82.4,123.5,164.8,207.7]];
+// Zarte hohe melodische Töne (A-Moll-Pentatonik), sparsam
+const MELODY=[523.3,587.3,659.3,784,880,659.3,587.3,523.3,440,523.3,659.3,587.3];
+/* Weicher "Wassertropfen": Sinus mit leichtem Tiefgang + stumpfer Tiefpass */
+function waterNote(freq,t,dur,vol){
   const o=AC.createOscillator(), g=AC.createGain(), f=AC.createBiquadFilter();
-  o.type=type||'triangle'; o.frequency.value=freq;
-  f.type='lowpass'; f.frequency.value=1100;
+  o.type='sine'; o.frequency.setValueAtTime(freq,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(40,freq*0.72),t+dur);
+  f.type='lowpass'; f.frequency.value=820;
   g.gain.setValueAtTime(0.0001,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.18);
+  g.gain.linearRampToValueAtTime(vol,t+0.05);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(f); f.connect(g); g.connect(AC.destination);
   o.start(t); o.stop(t+dur+0.05);
+}
+/* Watte-Pad: zwei leicht verstimpte Oszillatoren = wässeriger Chor-Effekt */
+function padNote(freq,t,dur,vol,type){
+  const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=640;
+  const g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.6);          // langsames Einblenden
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  f.connect(g); g.connect(AC.destination);
+  for(const det of [-5,5]){
+    const o=AC.createOscillator(); o.type=type||'sine';
+    o.frequency.value=freq; o.detune.value=det;
+    o.connect(f); o.start(t); o.stop(t+dur+0.1);
+  }
 }
 function startMusic(){
   if(musicTimer) return;
@@ -715,13 +840,17 @@ function startMusic(){
     const step=musicStep%16;
     if(step%4===0){
       const ch=CHORDS[Math.floor(musicStep/4)%4];
-      for(const f of ch){ padNote(f/2,t,2.1,0.03); padNote(f,t,2.1,0.02); }
+      for(const f of ch) padNote(f,t,3.4,0.015);       // sehr leiser, langer Pad
+      padNote(ch[0]/2,t,3.6,0.02,'sine');              // tiefer Grund-Drone
     }
-    if(step%2===0 && Math.random()<0.7){
-      padNote(MELODY[(musicStep/2)%MELODY.length],t,0.6,0.028,'sine');
+    if(step%4===2 && Math.random()<0.55){              // seltene Tropfen-Melodie
+      waterNote(MELODY[(musicStep/2)%MELODY.length],t,1.2,0.013);
+    }
+    if(Math.random()<0.10){                            // gelegentliches Blubbern
+      waterNote(280+Math.random()*320,t+0.25,0.5,0.007);
     }
     musicStep++;
-  },500);
+  },720);
 }
 document.addEventListener('pointerdown',()=>{ try{ac();}catch(e){} },{once:true});
 
@@ -732,7 +861,9 @@ function updateHUD(){
   document.getElementById('roundVal').textContent=round;
   document.getElementById('bestVal').textContent=best;
 }
-function isLocked(key){ return key==='nacht' && best<100; }
+// Unlocks are RUN-SCOPED: a tower unlocks when the CURRENT run reaches its
+// wave threshold and re-locks on restart (round resets to 0). Not best-based.
+function isLocked(key){ const u=TOWERS[key].unlock; return u!==undefined && round<u; }
 function buildCards(){
   const wrap=document.getElementById('cards');
   wrap.innerHTML='';
@@ -758,7 +889,7 @@ function refreshCards(){
     el.classList.toggle('sel',!locked&&placing===key);
     el.classList.toggle('poor',!locked&&money<d.cost);
     el.querySelector('.ico').textContent = locked?'🔒':d.ico;
-    el.querySelector('.cst').textContent = locked?'🌊 Welle 100':'🫧 '+d.cost;
+    el.querySelector('.cst').textContent = locked?'🌊 Welle '+d.unlock:'🫧 '+d.cost;
   });
 }
 
@@ -781,14 +912,18 @@ function renderPanel(){
     (t.slow?'<div class="row">Verlangsamung: <b>'+Math.round((1-Math.min.apply(null,t.slow))*100)+'%</b></div>':'')+
     (t.splash?'<div class="row">Flächenschaden-Radius: <b>'+t.splash+'</b></div>':'')+
     (t.chains?'<div class="row">Kettenblitz: <b>'+t.chains+'</b> extra Ziele</div>':'')+
+    '<div class="upgRow">'+
     '<div class="row">'+d.A.icon+' <b>'+d.A.name+'</b> <span class="lv">Stufe '+t.aLvl+'/3</span>'+
       (aCost!==null?'<br><button class="buy" id="upA" '+(money<aCost?'disabled':'')+'>'+d.A.lvDesc[t.aLvl]+' – 🫧 '+aCost+'</button>': '<br><span style="color:#7de08a">Maximal!</span>')+
     '</div>'+
     '<div class="row">'+d.B.icon+' <b>'+d.B.name+'</b> <span class="lv">Stufe '+t.bLvl+'/3</span>'+
       (bCost!==null?'<br><button class="buy" id="upB" '+(money<bCost?'disabled':'')+'>'+d.B.lvDesc[t.bLvl]+' – 🫧 '+bCost+'</button>': '<br><span style="color:#7de08a">Maximal!</span>')+
     '</div>'+
+    '</div>'+
+    '<div class="actRow">'+
     '<button class="sell" id="sellBtn">🗑 Verkaufen (+🫧 '+sellV+')</button>'+
-    '<button class="close" id="closeBtn">Schließen</button>';
+    '<button class="close" id="closeBtn">Schließen</button>'+
+    '</div>';
   panel.style.display='block';
   const a=document.getElementById('upA'), b=document.getElementById('upB');
   if(a) a.onclick=()=>{
@@ -909,7 +1044,7 @@ autoBtn.onclick=()=>{
   localStorage.setItem('axoTdAuto',autoWave?'1':'0');
   if(autoWave){
     // Idle between waves: begin the countdown right away
-    if(!waveActive && !gameOver && round>0) autoNextIn=1.5;
+    if(!waveActive && !gameOver && round>0) autoNextIn=0.7;
   } else {
     autoNextIn=0;
   }
@@ -923,13 +1058,32 @@ function drawBackground(){
   const g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,'#0b628f'); g.addColorStop(0.5,'#084a72'); g.addColorStop(1,'#053654');
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  // Schimmernde Lichtstrahlen (pulsieren langsam)
+  // Natürliche Sonnenstrahlen (God Rays): schmal, fast senkrecht, oben hell,
+  // nach unten weich ausfadend + leicht schwankend. Kein Scheinwerfer-Keil.
   ctx.save();
-  for(let i=0;i<4;i++){
-    const x=140+i*230+Math.sin(time*0.3+i)*20;
-    ctx.globalAlpha=0.05+0.025*Math.sin(time*0.7+i*1.7);
-    ctx.fillStyle='#bfeaff';
-    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+70,0); ctx.lineTo(x+160,H); ctx.lineTo(x+30,H); ctx.closePath(); ctx.fill();
+  ctx.globalCompositeOperation='lighter';
+  const rays=[
+    {x:170,w:24,tilt:0.10,ph:0.0},{x:330,w:16,tilt:-0.07,ph:1.7},
+    {x:520,w:28,tilt:0.06,ph:3.1},{x:690,w:18,tilt:-0.09,ph:4.4},
+    {x:850,w:22,tilt:0.08,ph:5.6},
+  ];
+  for(const r of rays){
+    const sway=Math.sin(time*0.22+r.ph)*13;
+    const topX=r.x+sway;
+    const depth=H*0.72;
+    const botX=topX+r.tilt*depth;
+    const a=0.045+0.02*Math.sin(time*0.5+r.ph);
+    const grad=ctx.createLinearGradient(topX,0,botX,depth);
+    grad.addColorStop(0,'rgba(198,238,255,'+(a*1.5).toFixed(3)+')');
+    grad.addColorStop(0.55,'rgba(178,228,255,'+(a*0.75).toFixed(3)+')');
+    grad.addColorStop(1,'rgba(165,222,255,0)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.moveTo(topX-r.w/2,0);
+    ctx.lineTo(topX+r.w/2,0);
+    ctx.lineTo(botX+r.w,depth);
+    ctx.lineTo(botX-r.w,depth);
+    ctx.closePath(); ctx.fill();
   }
   ctx.restore();
   // Ferne Korallen-Silhouetten (Tiefe)
@@ -1272,10 +1426,10 @@ function drawAxolotl(x,y,color,angle,scale,typeKey,phase,attack){
   }
 
   // ===== Face =====
-  // Normal: the wide "smiling" mouth line. While attacking (attack>0):
+  // Normal: a small "smiling" mouth line. While an enemy is in range (attack):
   // slightly evil — slanted brows plus a type-specific mouth. Nothing
-  // diabolical, just a determined grumpy face for the shot moment.
-  const angry = attack>0;
+  // diabolical, just a determined grumpy face.
+  const angry = !!attack;
   // Small bead eyes set wide on the head (like the real animal)
   if(isNacht){
     ctx.fillStyle='#c9b8ff';
@@ -1298,7 +1452,7 @@ function drawAxolotl(x,y,color,angle,scale,typeKey,phase,attack){
       ctx.beginPath(); ctx.moveTo(11.6,-13.4); ctx.lineTo(6.6,-11.4); ctx.stroke();
     } else {
       // Glowing mouth line
-      ctx.beginPath(); ctx.moveTo(-7,-2.5); ctx.quadraticCurveTo(0,3.2,7,-2.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4.5,-2.1); ctx.quadraticCurveTo(0,1.4,4.5,-2.1); ctx.stroke();
     }
   } else {
     ctx.fillStyle='#2b2320';
@@ -1339,7 +1493,7 @@ function drawAxolotl(x,y,color,angle,scale,typeKey,phase,attack){
     } else {
       // The wide mouth line typical for axolotls (always "smiling")
       ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.25;
-      ctx.beginPath(); ctx.moveTo(-7,-2.5); ctx.quadraticCurveTo(0,3.2,7,-2.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4.5,-2.1); ctx.quadraticCurveTo(0,1.4,4.5,-2.1); ctx.stroke();
     }
     // Soft cheeks
     ctx.fillStyle='rgba(255,110,150,0.3)';
@@ -1434,14 +1588,30 @@ function drawUpgradePips(t){
   }
   ctx.restore();
 }
+/* Underwater range indicator: a soft sonar field + a glowing ring + a ring
+   of slowly orbiting bubbles. Thematic replacement for the plain circle. */
+function drawRangeRing(x,y,range,col){
+  ctx.save();
+  // Soft sonar field (fades in towards the edge)
+  const gg=ctx.createRadialGradient(x,y,range*0.4,x,y,range);
+  gg.addColorStop(0,col+'00');
+  gg.addColorStop(1,col+'22');
+  ctx.fillStyle=gg;
+  ctx.beginPath(); ctx.arc(x,y,range,0,7); ctx.fill();
+  // Glowing main ring
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.shadowColor=col; ctx.shadowBlur=9;
+  ctx.beginPath(); ctx.arc(x,y,range,0,7); ctx.stroke();
+  ctx.shadowBlur=0;
+  // Orbiting bubble ring (rotating dashes read as little bubbles)
+  ctx.globalAlpha=0.85; ctx.lineCap='round';
+  ctx.setLineDash([1.6,9]); ctx.lineDashOffset=-time*16; ctx.lineWidth=2.6;
+  ctx.beginPath(); ctx.arc(x,y,Math.max(4,range-6),0,7); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+  ctx.restore();
+}
 function drawTower(t){
-  if(t===selected){
-    ctx.strokeStyle='rgba(120,220,255,0.7)'; ctx.lineWidth=1.5;
-    ctx.beginPath(); ctx.arc(t.x,t.y,t.range,0,7); ctx.stroke();
-    ctx.fillStyle='rgba(120,220,255,0.07)';
-    ctx.beginPath(); ctx.arc(t.x,t.y,t.range,0,7); ctx.fill();
-  }
-  drawAxolotl(t.x,t.y,t.def.color,t.angle,1.25,t.type,t.x*0.37+t.y*0.73,t.attackT>0);
+  if(t===selected) drawRangeRing(t.x,t.y,t.range,'#78dcff');
+  drawAxolotl(t.x,t.y,t.def.color,t.angle,1.25,t.type,t.x*0.37+t.y*0.73,t.angry);
   drawUpgradePips(t);
 }
 function drawEnemy(e){
@@ -1542,6 +1712,14 @@ function drawEnemy(e){
     ctx.strokeStyle='rgba(160,230,255,0.8)'; ctx.lineWidth=1.5;
     ctx.beginPath(); ctx.arc(e.x,e.y,d.r+5,0,7); ctx.stroke();
   }
+  // Gift-Effekt: grüner Ring + aufsteigende Giftbläschen
+  if(e.poisonT>0){
+    ctx.strokeStyle='rgba(140,230,90,0.85)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(e.x,e.y,d.r+4,0,7); ctx.stroke();
+    const pb=(time*1.4+e.wob)%1;
+    ctx.fillStyle='rgba(165,240,110,'+(0.6*(1-pb)).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(e.x+Math.sin(e.wob*2)*3, e.y-d.r-2-pb*8, 1.6,0,7); ctx.fill();
+  }
   // HP-Balken
   if(e.hp<e.maxhp){
     const w=Math.max(22,d.r*2), hpr=Math.max(0,e.hp/e.maxhp);
@@ -1587,6 +1765,22 @@ function drawEffects(dt){
         ctx.quadraticCurveTo(mx,my,b.x,b.y);
       }
       ctx.stroke(); ctx.globalAlpha=1;
+    } else if(f.kind==='beam'){
+      // Prisma-Strahl: hell leuchtender, schnell ausfadender Laser
+      const k=Math.max(0,f.t/f.dur);
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,k*1.6);
+      ctx.translate(f.x,f.y); ctx.rotate(f.angle);
+      const w=f.w*(0.6+0.4*k);
+      const grd=ctx.createLinearGradient(0,0,f.len,0);
+      grd.addColorStop(0,'rgba(225,250,255,0.95)');
+      grd.addColorStop(0.7,'rgba(160,225,255,0.55)');
+      grd.addColorStop(1,'rgba(150,220,255,0.05)');
+      ctx.fillStyle=grd;
+      ctx.fillRect(0,-w/2,f.len,w);
+      ctx.fillStyle='rgba(255,255,255,'+(0.85*k).toFixed(3)+')';
+      ctx.fillRect(0,-w/6,f.len,w/3);
+      ctx.restore();
     } else if(f.kind==='blackhole'){
       // Schwarzes Loch: dunkler Sog mit lila Akkretionsscheibe
       const prog=1-f.t/0.9;                 // 0 → 1
@@ -1630,14 +1824,8 @@ function drawPlacement(){
   if(!placing||!mouse.inside) return;
   const d=TOWERS[placing];
   const ok=canPlace(mouse.x,mouse.y)&&money>=d.cost;
-  ctx.globalAlpha=0.25;
-  ctx.fillStyle=ok?'#7de08a':'#ff7d6e';
-  ctx.beginPath(); ctx.arc(mouse.x,mouse.y,d.range,0,7); ctx.fill();
-  ctx.globalAlpha=0.9;
-  ctx.strokeStyle=ok?'#7de08a':'#ff7d6e'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.arc(mouse.x,mouse.y,d.range,0,7); ctx.stroke();
+  drawRangeRing(mouse.x,mouse.y,d.range,ok?'#7de08a':'#ff7d6e');
   drawAxolotl(mouse.x,mouse.y,d.color,-Math.PI/2,1.25,placing,0,false);
-  ctx.globalAlpha=1;
 }
 function drawWaveBanner(){
   if(!waveActive) return;

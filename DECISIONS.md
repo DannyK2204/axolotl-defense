@@ -61,3 +61,20 @@ persistiert in localStorage ('axoTdAuto'), 2.5 s Countdown nach
 Wellenende (skaliert mit Spielgeschwindigkeit), manueller Start bricht
 ab; ohne Namen erfragt er ihn. Begründung: User-Request 08.12
 (Sichtbarkeit + "von alleine weitermachen").
+
+**D9 (08.12): Dauerhafter Angry-Zustand + Run-Scopes Unlocks + Sonar-Ring.**
+Der 0.45-s-attackT-Flash (D8) wurde durch einen zustandsbasierten
+`t.angry` ersetzt, der in updateTowers jede Frame neu berechnet: solang
+IRGENDEIN Gegner in Reichweite ist, bleibt das böse Gesicht stehen
+(User-Report: mehrmaliges Flackern pro Sekunde war störend). Unlocks
+(gift Welle 60, prisma Welle 80, nacht Welle 100) sind jetzt RUN-SCOPED:
+isLocked() prüft die AKTUELLE Runde, nicht den Rekord — bei Run-Neustart
+sperren sie wieder zu (User-Wunsch: "nur für den aktiven Run").
+Reichweiten-Anzeige als drawRangeRing(): weiches Sonar-Feld + Leuchtring +
+rotierende Blasen-Punkte (statt plainem Kreis; User: "die sieht
+scheiße aus"). Mobile: Upgrade-Panel wird ein fixed Bottom-Sheet am
+Viewport-Boden (über der Leiste) — das komplette Canvas bleibt sichtbar
+(gemessen); Desktop bleibt oben rechts. Hintergrund: 5 natürliche
+God-Rays (schmal, fast senkrecht, weiches Ausfaden bei 72 % Tiefe) statt
+Scheinwerfer-Keulen. Auto-Wellen-Pause 2.5 s → 0.9 s. Begründung:
+User-Request 08.12 (diese Runde, sämtliche Punkte im Wortlaut).

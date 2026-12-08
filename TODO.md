@@ -1,10 +1,13 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — Feature-Stand 08.12 live: Skins/Angriffs-Gesichter/
-  Pips/Auto-Welle deployed + verifiziert; nächste Ideen frei)
+- (keine Blocker — Feature-Stand 08.12 live: Skins/Angry/Auto-Welle +
+  5. Runde: Gift/Prisma-Axolotls, Sonar-Ring, God-Rays, neue Musik,
+  Info-Modal, Mobile-Bottom-Sheet; Deploy ausstehend → siehe NEXT)
 
-## NEXT (Ideenspeicher aus UEBERGABE §9)
+## NEXT
+- Deploy der 5. Runde: commit + push → CF-Deployment abwarten und
+  Live-Marker prüfen (autoWave-Unlock, drawRangeRing, infoModal).
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
   (github.com/settings/tokens, Scope repo) und
   /opt/data/secrets/git-credentials ersetzen (danach `grep ghp_` asserten, D6).
@@ -15,6 +18,14 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 08.12 (5. Runde): Dauerhafter Angry-Zustand (statt 0.45-s-Flash),
+  kleineres Lächeln; Gift- (W60) + Prisma-Axolotl (W80) mit Run-Scoped
+  Unlocks (auch Nacht umgestellt); Sonar-Reichweiten-Ring; God-Rays statt
+  Scheinwerfer; schnellere Auto-Wellen (0.9 s); neue ruhige
+  Unterwasser-Musik + typspezifische Attack-Sounds (Blitz = Knistern,
+  Tinte leiser); ❓-Info-Modal; Mobiles Upgrade-Panel als Bottom-Sheet
+  (Canvas bleibt komplett sichtbar). Alle browser-verifiziert.
+  Details: PROJECT_STATE.md 5. Runde, DECISIONS.md D9.
 - 08.12: Axolotl-Skins auf authentisches Modell umgebaut + Morph-Farbschema
   pro Turmtyp; Angriffs-Gesichter (leicht böse, typspezifisch); Upgrade-
   Anzeige als Pill-Badges statt Punkte; Auto-Wellen-Button (persistiert,
