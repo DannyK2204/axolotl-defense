@@ -1,0 +1,24 @@
+# DECISIONS — Axolotl Defense
+
+**D1 (08.12, User-Übergabe):** Das GitHub-Repo
+github.com/DannyK2204/axolotl-defense ist die EINZIGE WAHRHEIT; der
+Workspace-Ordner axolotldefense/ ist ein Klon davon.
+
+**D2 (08.12):** Zugangsdaten (GitHub, Cloudflare) und der Admin-Key liegen
+außerhalb des Workspace (AGENTS.md §13.4): /opt/data/secrets/axolotl-defense.md;
+Git-HTTPS-Auth in ~/.git-credentials. UEBERGABE.md §3 verweist nur darauf.
+
+**D3 (08.12):** Legacy-Dateien (netlify/, netlify.toml, server.ps1) bleiben
+lokal und stehen über .gitignore bewusst außerhalb des Repos — die Übergabe
+nennt die Netlify-Function «nur noch historisch, nicht mehr im Repo».
+
+**D4 (08.12):** Die beim Setup vorhandene lokale Kopie von
+functions/api/scores.js (mtime 01:25, `if (want || true) await kv.put(...)`,
+ohne trailing newline) war ÄLTER als Repo-HEAD 444dcbe (Commit 01:47,
+bereinigt). Repo-Version gewinnt; lokale Kopie per checkout ersetzt.
+Beleg: diff + mtime, 08.12.
+
+**D5 (08.12):** serve.py proxyt /api/* zur Live-API (pages.dev), weil
+HS_API in index.html relativ ('/api/scores') ist und die Highscore-API ohne
+Cloudflare/wrangler lokal nicht existiert — entspricht der Übergabe-Empfehlung
+«gegen die Live-API testen».

@@ -1,0 +1,4 @@
+# Legacy-Dateien bleiben lokal, bewusst NICHT im Repo (UEBERGABE.md §8 / DECISIONS.md D3)
+netlify/
+netlify.toml
+server.ps1
