@@ -8,9 +8,10 @@ Stand: 08.12.2026 (alle Fakten mit Messzeitraum; Meinen-Angaben sind als
 - Highscore-API GET …/api/scores → `Danny` (Level 22), `void6` (Level 4) —
   stimmt exakt mit dem Übergabe-Dokument überein.
 - Backup-Adresse https://axolotl-defense.netlify.app → HTTP 200 (alter Stand).
-- GitHub-Repo klon- und push-fähig (Credentials: ~/.git-credentials,
-  außerhalb des Workspace). Repo-HEAD bei Setup: 444dcbe
-  ("Implement API for managing high scores", 08.12 01:47).
+- GitHub-Repo: Clone funktioniert (Repo öffentlich lesbar); **Push-Auth ist
+  OFFEN** — GitHub verlangt Token/SSH, Passwort wurde abgelehnt (D6).
+  Repo-HEAD bei Setup: 444dcbe ("Implement API for managing high scores",
+  08.12 01:47); lokaler Setup-Commit 0cf1d1e wartet auf den Push.
 - Repo-Inhalt = index.html + functions/api/scores.js (alles andere ist
   lokal/Legacy → .gitignore, DECISIONS.md D3).
 - index.html ruft die API relativ auf: `const HS_API='/api/scores'`
