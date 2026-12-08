@@ -1,8 +1,8 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — Feature-Stand 08.12: Skins/Angriffs-Gesichter/Pips/Auto-Welle
-  gebaut und browser-verifiziert; Push + CF-Deploy prüfen)
+- (keine Blocker — Feature-Stand 08.12 live: Skins/Angriffs-Gesichter/
+  Pips/Auto-Welle deployed + verifiziert; nächste Ideen frei)
 
 ## NEXT (Ideenspeicher aus UEBERGABE §9)
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen

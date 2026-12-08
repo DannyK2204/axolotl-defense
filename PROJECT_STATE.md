@@ -62,6 +62,16 @@ serve.py (Port 8123, /api-Proxy auf Live-API).
   autoNextIn→0). Ohne Namen: Name-Dialog, danach Start (6s-Wiederholung).
   End-to-End getestet: Wellen 1→2→3 liefen automatisch durch, keine Leaks.
 
+## Verifiziert 08.12 (4. Runde — Deploy der Feature-Runde)
+- Push b3e9a94..1cb8bc0 (f2acd98 Feature + 1cb8bc0 Doku-Checkpoint).
+- CF-Deployment dec49248 (created 2026-12-08T17:30:37Z) → **success**.
+- Live-Site enthält alle neuen Marker (autoBtn, AXOLOTL_MORPHS,
+  drawUpgradePips, axoTdAuto, attackT) — gemessen per curl ~18:35 CET.
+- GET /api/scores weiterhin ok (Danny L105, DNY L85, ...).
+- Anmerkung: die Deployments-API gab zuerst 9106 "Authentication
+  failed" zurück, obwohl der Token per /user/tokens/verify active ist —
+  nach kurzer Zeit ohne Änderung self-healed (vorübergehend).
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
