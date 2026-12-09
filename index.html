@@ -844,7 +844,7 @@ function doGameOver(){
    quota was exhausted (incident 09.12: phone run never reached
    the leaderboard). */
 const HS_API='/api/scores';
-const PQ_KEY='***';
+const PQ_KEY='axoTdPendingScores';
 function getPlayerName(){ return localStorage.getItem('axoTdName')||''; }
 function readQueue(){
   try{ const q=JSON.parse(localStorage.getItem(PQ_KEY)||'[]'); return Array.isArray(q)?q:[]; }
@@ -975,7 +975,7 @@ let lastCloudSave=0;
    pending deletion is remembered (axoTdPendingClear) until the server
    confirms it: flushScores() retries it, and loadSave() must not offer
    the stale cloud record as a restore candidate in the meantime. */
-const PC_KEY='***';
+const PC_KEY='axoTdPendingClear';
 function readPendingClear(){
   try{ return JSON.parse(localStorage.getItem(PC_KEY)||'null'); }catch(e){ return null; }
 }
