@@ -1,8 +1,7 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — 7. Runde live: 1f07f7a deployed + verifiziert;
-  nächste Ideen frei)
+- (keine Blocker — 8. Runde live; nächste Ideen frei)
 
 ## NEXT
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
@@ -15,6 +14,14 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 08.12 (8. Runde): Tinten-Pop-Lautstaerke skaliert mit Treffer-Menge
+  (Voice-Limiter); Tintenfleck mit weissem Rand + heller Farbe
+  (#9d7ee8) statt dunklem Lila; Riff komplett neu — Korallen-Büschel
+  wachsen aus der ganzen Bahn + Ziel-Riff-Boden deckt die harte
+  Pfadkante (Bahn endet im Riff, Vision 7/10); Musik ohne Pfeifen
+  (komponierte Pentatonik-Melodie + Echo + Bass, kein Glide, kein
+  Zufalls-Rauschen). Alle verifiziert. Details: PROJECT_STATE.md
+  8. Runde, DECISIONS.md D12.
 - 08.12 (7. Runde): Spielstand-Speicherung in der Cloud pro Spielername
   (neue API /api/save + Auto-Save bei wellenende/Upgrades/Verlassen +
   Restore mit Willkommen-zurück + Offline-Mirror + Namens-Migration +

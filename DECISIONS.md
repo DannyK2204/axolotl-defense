@@ -113,3 +113,36 @@ BEGRÜNDUNG: Name ist das einzige vorhandene geräteübergreifende
 Identitätssystem (Highscores); keine Accounts nötig. KV-Free-Tier
 (1000 Writes/Tag) reicht bei weitem. Verworfen: reines localStorage
 (kollegen-getrennt), Separater-Save-Endpoint-mit-eigener-KV (unnötig).
+
+**D12 (08.12): Axo-Lautstaerke-Skalierung, Riff waechst aus der Bahn,
+Musik ohne Pfeifen, weisser Rand um Tintenfleck.** User-Feedback
+08.12 (vier Punkte).
+1) TINTEN-ZU-LAUT-bei-Mehrfachtreffern: SFX.pop() hat jetzt einen
+   Voice-Limiter — kills within 130ms dämpfen sich
+   (vol *= 1/(1+n*0.85)); ein Splash der 5 Fische tötet nicht mehr
+   mit 5 uebereinandergestapelten Pops.
+2) TINTenfLECK-SICHTBARKEIT: Projektil-Color #5c4a78 (zu dunkel,
+   verschmolz mit Hintergrund) -> #9d7ee8 (helles Lila) + weisser
+   2px-Rand + Glanzpunkt (nasser Tintentropfen); Boom-Fill
+   saettiger (rgba(108,78,158)) + weisser Ring. Pixel-verifiziert
+   (Vision-Modell unzuverlaessig bei 2px-Details — Pixel-Scan ist
+   die Wahrheit: 548 helle-lila + 24 weisse Pixels am Blob).
+3) RIFF: die alteinsel (drawReefGoal bei 930,500) ist GELÖSCHT.
+   Neu: PATH_CORALS — 26 deterministische Bewuchs-Bueschel entlang
+   der GESAMTEN Bahn (an Bahnraendern, 30% durchbrechen die Bahn
+   selbst; dichter zum Ziel) + 10-Bueschel-Zielgarten am Pfadende.
+   Jeder Bewuchs: Sandhuelle (+2.ueberlagerte Ellipse = unregermaessig)
+   + Korallenbrocken + ganz-Bueschel-Sway (sin, ~0.04 rad) wie
+   Wasserpflanzen. Ziel: unregmaessiger Riff-Boden (mehrere
+   ueberlagerte, rotierte Ellipsen, zur Bahn verschoben fy=gy-8)
+   deckt die harte Pfadkante + Rund-Kappe ab — die Bahn endet IM
+   Riff, keine Insel mehr, nothing dangling below the path edge.
+   Vision-Iterationen: 5/10 (Insel) -> 6/10 (Apron zu glow-artig)
+   -> 7/10 (unregmaessig + verankert + verschmelzend).
+4) MUSIK: das "Pfeifen" came vom Pitch-Gleiten (freq -> 0.72x über
+   die Note) + Zufalls-Bubbeln. Neu: feststehende Töne (kein
+   Glide), komponierte 32-Schritt-Pentatonik-Melodie (A-Moll,
+   Am/F/G/Em, Achtel-Paare für Bewegung), Melodie-Bus mit
+   Unterwasser-Echo (Delay 0.31s, FB 0.22, LP 1300), Bass-Fundament
+   pro Akkord, Pads bleiben. KEIN Math.random() mehr in der Musik.
+   Verifikation: Scheduler läuft (musicStep 9->17 in 2s), AC running.

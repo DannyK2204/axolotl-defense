@@ -331,7 +331,7 @@ const TOWERS = {
     applyB:(t,l)=>{ t.chains=[2,3,4,6][l]; if(l===3) t.range+=30; },
   },
   ink:{
-    name:'Tinten-Axolotl', ico:'🖤', cost:330, color:'#b48ae0', proj:'#5c4a78', pspeed:300,
+    name:'Tinten-Axolotl', ico:'🖤', cost:330, color:'#b48ae0', proj:'#9d7ee8', pspeed:300,
     range:135, rate:0.7, dmg:8, splash:55,
     desc:'Tintenbomben mit Flächenschaden.',
     A:{name:'Schwarze Löcher', icon:'💪', costs:[300,620,1300],
@@ -890,7 +890,7 @@ function noiseSfx(dur,vol,freq){
   src.connect(f); f.connect(g); g.connect(AC.destination);
   src.start(t);
 }
-let lastShotSfx=0;
+let lastShotSfx=0, popTimes=[];
 const SFX={
   shoot(kind){
     const now=performance.now(); if(now-lastShotSfx<70) return; lastShotSfx=now;
@@ -903,7 +903,15 @@ const SFX={
   beam(){ tone(700,0.16,'sawtooth',0.04,1600); tone(1400,0.12,'sine',0.024,2200); noiseSfx(0.08,0.028,3000); },
   zap(){ noiseSfx(0.09,0.07,2800); tone(1600,0.09,'sawtooth',0.035,250); setTimeout(()=>noiseSfx(0.05,0.04,3600),40); },
   blackhole(){ tone(120,0.6,'sine',0.1,35); tone(60,0.7,'triangle',0.08,30); setTimeout(()=>noiseSfx(0.35,0.05,250),120); },
-  pop(){ noiseSfx(0.08,0.06,900); tone(420,0.09,'sine',0.05,90); },
+  pop(){
+    // Voice-Limiter: bei Splash-Mehrfach-Treffern wird jeder weitere
+    // Kill-Ton leiser — die Lautstaerke skaliert mit der Treffer-Menge.
+    const now=performance.now();
+    popTimes=popTimes.filter(p=>now-p<130);
+    const k=1/(1+popTimes.length*0.85);
+    popTimes.push(now);
+    noiseSfx(0.08,0.06*k,900); tone(420,0.09,'sine',0.05*k,90);
+  },
   place(){ tone(220,0.12,'sine',0.09,90); },
   sell(){ tone(500,0.08,'triangle',0.06,700); setTimeout(()=>tone(700,0.1,'triangle',0.05,900),80); },
   upgrade(){ tone(520,0.09,'triangle',0.06); setTimeout(()=>tone(660,0.09,'triangle',0.06),90); setTimeout(()=>tone(880,0.12,'triangle',0.06),180); },
@@ -912,26 +920,53 @@ const SFX={
   coin(){ tone(880,0.09,'sine',0.06); setTimeout(()=>tone(1320,0.14,'sine',0.05),90); },
   over(){ [440,349,293,220].forEach((f,i)=>setTimeout(()=>tone(f,0.3,'triangle',0.08),i*220)); },
 };
-/* Ruhige Unterwasser-Hintergrundmusik: tiefe, weich schimmernde Pads +
-   seltene "Wassertropfen"-Plucks. Leise, langsam, melancholisch-schön. */
-let musicTimer=null, musicStep=0;
-// Langsame, kleine Moll-Folge (A-Moll / F / G / E-Moll) — beruhigend, kein Marsch
+/* Ruhige Unterwasser-Musik: weiche Pads + Bass-Fundament + eine
+   komponierte, dynamische Pentatonik-Melodie mit Unterwasser-Echo.
+   Kein Pitch-Gleiten (kein "Pfeifen"), keine Zufalls-Sounds —
+   alles deterministisch komponiert. (D12) */
+let musicTimer=null, musicStep=0, melBus=null;
+// Langsame Moll-Folge (A-Moll / F / G / E-Moll) — beruhigend, kein Marsch
 const CHORDS=[[110,164.8,220,261.6],[87.3,130.8,174.6,220],[98,146.8,196,246.9],[82.4,123.5,164.8,207.7]];
-// Zarte hohe melodische Töne (A-Moll-Pentatonik), sparsam
-const MELODY=[523.3,587.3,659.3,784,880,659.3,587.3,523.3,440,523.3,659.3,587.3];
-/* Weicher "Wassertropfen": Sinus mit leichtem Tiefgang + stumpfer Tiefpass */
-function waterNote(freq,t,dur,vol){
-  const o=AC.createOscillator(), g=AC.createGain(), f=AC.createBiquadFilter();
-  o.type='sine'; o.frequency.setValueAtTime(freq,t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(40,freq*0.72),t+dur);
-  f.type='lowpass'; f.frequency.value=820;
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.05);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(f); f.connect(g); g.connect(AC.destination);
-  o.start(t); o.stop(t+dur+0.05);
+// Bass-Grundtoene pro Akkord (eine Oktave tiefer)
+const BASS_NOTES=[55,43.65,49,41.2];
+// 32-Schritt-Melodie (A-Moll-Pentatonik) ueber 4 Akkorde; 0 = Pause.
+// Bewegt sich in Achtel-Paaren, bleibt ruhig — dynamisch, nie wild.
+const MELODY=[
+  440,     0, 523.25,659.25, 0, 587.33,523.25, 0,
+  523.25,  0, 440,     0,     523.25,0, 659.25, 0,
+  587.33,  0, 783.99,  0,     659.25,587.33,   0, 523.25,
+  659.25,  0, 523.25,  0,     440,     0,      392,   0
+];
+/* Melodie-Bus mit sanftem Unterwasser-Echo (Delay + Feedback, tiefpass) */
+function ensureMelBus(){
+  if(melBus||!AC) return melBus;
+  melBus=AC.createGain(); melBus.gain.value=0.9;
+  const d=AC.createDelay(1); d.delayTime.value=0.31;
+  const fb=AC.createGain(); fb.gain.value=0.22;
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1300;
+  const wet=AC.createGain(); wet.gain.value=0.3;
+  melBus.connect(AC.destination);
+  melBus.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d);
+  lp.connect(wet); wet.connect(AC.destination);
+  return melBus;
 }
-/* Watte-Pad: zwei leicht verstimpte Oszillatoren = wässeriger Chor-Effekt */
+/* Sanfter Pluck: FESTER Ton (kein Gleiten!) + dezenter Oktav-Oberton +
+   Tiefpass. Kurzer Attack, langer Klang — wie ein Marimba-Tropfen
+   unter Wasser. */
+function pluck(freq,t,dur,vol){
+  ensureMelBus();
+  const o=AC.createOscillator(), o2=AC.createOscillator();
+  const g=AC.createGain(), g2=AC.createGain(), f=AC.createBiquadFilter();
+  o.type='triangle'; o.frequency.value=freq;
+  o2.type='sine'; o2.frequency.value=freq*2; g2.gain.value=0.3;
+  f.type='lowpass'; f.frequency.value=1150; f.Q.value=0.6;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.014);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(melBus);
+  o.start(t); o.stop(t+dur+0.05); o2.start(t); o2.stop(t+dur+0.05);
+}
+/* Watte-Pad: zwei leicht verstimpte Oszillatoren = waesseriger Chor-Effekt */
 function padNote(freq,t,dur,vol,type){
   const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=640;
   const g=AC.createGain();
@@ -949,21 +984,27 @@ function startMusic(){
   if(musicTimer) return;
   musicTimer=setInterval(()=>{
     if(!sfxOn||!AC||AC.state!=='running') return;
+    ensureMelBus();
     const t=AC.currentTime+0.06;
-    const step=musicStep%16;
-    if(step%4===0){
-      const ch=CHORDS[Math.floor(musicStep/4)%4];
-      for(const f of ch) padNote(f,t,3.4,0.015);       // sehr leiser, langer Pad
-      padNote(ch[0]/2,t,3.6,0.02,'sine');              // tiefer Grund-Drone
+    const step=musicStep%32;
+    const ci=Math.floor(step/8)%4;
+    if(step%8===0){
+      const ch=CHORDS[ci];
+      for(const f of ch) padNote(f,t,2.6,0.011);        // sehr leiser, langer Pad
+      // Bass-Fundament: weicher Sinus mit langsamem Einblenden (kein Klick)
+      const o=AC.createOscillator(), g=AC.createGain(), f=AC.createBiquadFilter();
+      o.type='sine'; o.frequency.value=BASS_NOTES[ci];
+      f.type='lowpass'; f.frequency.value=300;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.linearRampToValueAtTime(0.026,t+0.25);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+2.3);
+      o.connect(f); f.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t+2.4);
     }
-    if(step%4===2 && Math.random()<0.55){              // seltene Tropfen-Melodie
-      waterNote(MELODY[(musicStep/2)%MELODY.length],t,1.2,0.013);
-    }
-    if(Math.random()<0.10){                            // gelegentliches Blubbern
-      waterNote(280+Math.random()*320,t+0.25,0.5,0.007);
-    }
+    const note=MELODY[step];
+    if(note) pluck(note,t,0.85,(step%2===0)?0.015:0.011); // leichte Betonung
     musicStep++;
-  },720);
+  },265);
 }
 document.addEventListener('pointerdown',()=>{ try{ac();}catch(e){} },{once:true});
 
@@ -1314,7 +1355,8 @@ function drawPath(){
   ctx.setLineDash([9,30]); ctx.lineDashOffset=-time*46;
   tracePath(); ctx.stroke(); ctx.setLineDash([]);
   drawCaveStart(26,140);
-  drawReefGoal(930,500);
+  drawPathCorals();
+  drawReefGarden();
 }
 /* Start: Höhleneingang mit Felsen, Schimmer und aufsteigenden Blasen */
 function drawCaveStart(x,y){
@@ -1371,18 +1413,20 @@ function reefStaghorn(x,y,ang,len,depth,dark,light,T,seed){
   reefStaghorn(x2,y2,a2+spread*0.85,len*0.7,depth-1,dark,light,T,seed+3.1);
   if(depth===3) reefStaghorn(x2,y2,a2+0.08,len*0.6,depth-1,dark,light,T,seed+5.3);
 }
-/* Sea fan (gorgonian): a fan of curved ribbons with polyps + cross-links. */
-function reefSeaFan(x,y,T){
+/* Sea fan (gorgonian): a fan of curved ribbons with polyps + cross-links.
+   sc = groessen-skala, col = band-farbe (default orange). */
+function reefSeaFan(x,y,T,sc,col){
+  sc=sc||1; col=col||'rgba(255,151,112,0.8)';
   ctx.save();
   ctx.lineCap='round';
   const sway=Math.sin(T*0.9+x*0.05)*0.04;
   for(let i=0;i<7;i++){
     const a=-Math.PI/2+(i-3)*0.24+sway;
-    const len=26-Math.abs(i-3)*3;
+    const len=(26-Math.abs(i-3)*3)*sc;
     const ex=x+Math.cos(a)*len, ey=y+Math.sin(a)*len;
-    const cx=x+Math.cos(a)*len*0.5-Math.sin(a)*(i-3)*2.2;
-    const cy=y+Math.sin(a)*len*0.5+Math.cos(a)*(i-3)*2.2;
-    ctx.strokeStyle='rgba(255,151,112,0.8)'; ctx.lineWidth=1.6;
+    const cx=x+Math.cos(a)*len*0.5-Math.sin(a)*(i-3)*2.2*sc;
+    const cy=y+Math.sin(a)*len*0.5+Math.cos(a)*(i-3)*2.2*sc;
+    ctx.strokeStyle=col; ctx.lineWidth=1.6*sc;
     ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(cx,cy,ex,ey); ctx.stroke();
     ctx.fillStyle='rgba(255,196,166,0.8)';
     for(let k=1;k<=2;k++){
@@ -1392,11 +1436,11 @@ function reefSeaFan(x,y,T){
       ctx.beginPath(); ctx.arc(qx,qy,0.9,0,7); ctx.fill();
     }
   }
-  ctx.strokeStyle='rgba(255,151,112,0.35)'; ctx.lineWidth=0.8;
+  ctx.strokeStyle=col.replace('0.8)','0.35)'); ctx.lineWidth=0.8;
   for(let i=0;i<6;i++){
     for(const t of [0.55,0.8]){
       const a1=-Math.PI/2+(i-3)*0.24+sway, a2=-Math.PI/2+(i-2)*0.24+sway;
-      const l1=26-Math.abs(i-3)*3, l2=26-Math.abs(i-2)*3;
+      const l1=(26-Math.abs(i-3)*3)*sc, l2=(26-Math.abs(i-2)*3)*sc;
       ctx.beginPath();
       ctx.moveTo(x+Math.cos(a1)*l1*t, y+Math.sin(a1)*l1*t);
       ctx.lineTo(x+Math.cos(a2)*l2*t, y+Math.sin(a2)*l2*t);
@@ -1422,17 +1466,18 @@ function reefBrain(x,y,r){
   ctx.beginPath(); ctx.ellipse(x,y,r*0.94,r*0.66,0,Math.PI*1.2,Math.PI*1.8); ctx.stroke();
   ctx.restore();
 }
-/* Anemone: swaying tentacles with glowing tips. */
-function reefAnemone(x,y,col,T,seed){
+/* Anemone: swaying tentacles with glowing tips. sc = groessen-skala. */
+function reefAnemone(x,y,col,T,seed,sc){
+  sc=sc||1;
   ctx.save();
   ctx.fillStyle='rgba(90,60,90,0.5)';
-  ctx.beginPath(); ctx.ellipse(x,y+2,5,3,0,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x,y+2,5*sc,3*sc,0,0,7); ctx.fill();
   ctx.lineCap='round'; ctx.lineWidth=1.3;
   const n=9;
   for(let i=0;i<n;i++){
     const a=-Math.PI/2+(i-(n-1)/2)*0.30;
     const sway=Math.sin(T*1.6+seed+i*0.7)*0.16;
-    const len=9+((i*37)%4);
+    const len=(9+((i*37)%4))*sc;
     const a2=a+sway;
     const ex=x+Math.cos(a2)*len, ey=y+Math.sin(a2)*len-2;
     const cx=x+Math.cos(a)*len*0.55, cy=y+Math.sin(a)*len*0.55-3;
@@ -1446,79 +1491,171 @@ function reefAnemone(x,y,col,T,seed){
   ctx.globalAlpha=1;
   ctx.restore();
 }
-/* Ziel: üppiges, lebuchtetes Korallenriff — geschichtet (Felsen, Sand,
-   Waaier, Hirnkoralle, Astkorallen, Anemonen) mit Biolumineszenz,
-   Blasen und Plankton-Funkeln. Organisch statt "reingeklatscht". */
-function drawReefGoal(x,y){
-  ctx.save();
+/* ================= Korallen an der Laufbahn (D12) =================
+   Die Korallen wachsen aus dem Bahn-Boden statt als Insel daneben:
+   vorab berechnete, deterministische Bewuchs-Bueschel entlang des Pfades
+   (dichter gegen das Ziel-Riff hin). Sandhuellen + Korallenbrocken
+   lassen sie mit der Sandbahn verschmelzen, und ein sanftes Wiegen laesst
+   alles wie Wasserpflanzen schwimmen. */
+const CORAL_COLS=[
+  ['#e0567f','#ff8fb0'],['#9a5fe0','#c9a2ff'],['#e0704a','#ffb08a'],
+  ['#d84a6a','#ff9db4'],['#7a4fd0','#b795f0']
+];
+const FAN_COLS=['rgba(255,151,112,0.8)','rgba(255,120,150,0.8)','rgba(255,170,120,0.8)'];
+const ANEM_COLS=['#7de08a','#6fd8e8','#ff9fc0','#c9a2ff'];
+const RUBBLE_COLS=['rgba(255,214,224,0.8)','rgba(240,230,205,0.85)','rgba(214,178,255,0.7)','rgba(255,190,160,0.75)'];
+const PATH_CORALS=(function(){
+  let seed=9137;
+  const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const mkClump=(x,y,sc,ms)=>{
+    const plants=[];
+    const n=1+(rnd()<0.6?1:0)+(rnd()<0.3?1:0);
+    for(let i=0;i<n;i++){
+      const r=rnd();
+      const kind=r<0.45?'stag':r<0.7?'anem':r<0.9?'fan':'brain';
+      plants.push({kind, dx:(rnd()-0.5)*15*sc, dy:(rnd()-0.5)*9*sc,
+        sc:sc*(0.8+rnd()*0.4), seed:rnd()*9,
+        col:pick(CORAL_COLS), fan:pick(FAN_COLS), anem:pick(ANEM_COLS)});
+    }
+    plants.sort((p,q)=>p.dy-q.dy);          // hinten nach vorne malen
+    const rubble=[];
+    const nr=3+Math.floor(rnd()*4);
+    for(let i=0;i<nr;i++) rubble.push({dx:(rnd()-0.5)*26*sc,dy:(rnd()-0.5)*15*sc,r:0.8+rnd()*1.5,c:pick(RUBBLE_COLS)});
+    return {x,y,sc,plants,rubble,mr:(12+rnd()*6)*sc*(ms||1)};
+  };
+  const road=[], garden=[];
+  // 1) Bewuchs entlang der Bahn: an den Bahnraendern, stellenweise
+  //    durchbrechend; dichter gegen das Ziel hin
+  for(let s=0;s<PATH.length-1;s++){
+    const a=PATH[s], b=PATH[s+1];
+    const L=Math.hypot(b.x-a.x,b.y-a.y);
+    const ux=(b.x-a.x)/L, uy=(b.y-a.y)/L, nx=-uy, ny=ux;
+    const start=(s===0)?140:40;
+    let d=start, k=0;
+    while(d<L-34){
+      const nearGoal=(s===PATH.length-2);
+      const gap=(nearGoal?56:80)+((d*13)%23);
+      const side=(k%2===0)?1:-1;
+      const onPath=rnd()<0.3;
+      const off=onPath?(rnd()-0.5)*10:side*(15+rnd()*8);
+      const px=a.x+ux*d+nx*off, py=a.y+uy*d+ny*off;
+      road.push(mkClump(px,py,(nearGoal?0.95:0.7)+rnd()*0.35));
+      d+=gap; k++;
+    }
+  }
+  // 2) Ziel-Riff: dichter Bueschel-Kranz UM das Pfadende — auf dem
+  //    Riff-Boden, der die harte Pfadkante ueberdeckt
+  const E=PATH[PATH.length-1];
+  const spots=[[-84,-20],[-56,-30],[-24,-22],[4,-32],[-72,14],[-44,20],[-12,18],[16,10],[-30,-4],[6,-6]];
+  for(const sp of spots){
+    garden.push(mkClump(Math.min(E.x+sp[0],950),E.y+sp[1],1.05+rnd()*0.45,0.75));
+  }
+  return {road,garden};
+})();
+function drawCoralClump(c){
   const T=time;
-  // 1) Weicher Biolumineszenz-Schein (Türkis + Pink, pulsierend) +
-  //    warmer Innen-Schein hinter den Korallen
-  const pulse=0.5+0.5*Math.sin(T*1.4);
-  const gg=ctx.createRadialGradient(x,y-14,6,x,y-14,96);
-  gg.addColorStop(0,'rgba(125,224,200,'+(0.22+0.12*pulse).toFixed(3)+')');
-  gg.addColorStop(0.55,'rgba(150,150,255,'+(0.12+0.08*pulse).toFixed(3)+')');
-  gg.addColorStop(1,'rgba(150,140,255,0)');
-  ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(x,y-14,96,0,7); ctx.fill();
-  const gi=ctx.createRadialGradient(x,y-6,2,x,y-6,46);
-  gi.addColorStop(0,'rgba(255,190,220,'+(0.14+0.10*pulse).toFixed(3)+')');
-  gi.addColorStop(1,'rgba(255,190,220,0)');
-  ctx.fillStyle=gi; ctx.beginPath(); ctx.arc(x,y-6,46,0,7); ctx.fill();
-  // 2) Riff-Fuß: weicher Schatten + Plateau (der Sandpfad läuft ins Riff
-  //    über) + Felswerk, das unter dem Plateau hervorlugt
-  ctx.fillStyle='rgba(2,20,34,0.28)';
-  ctx.beginPath(); ctx.ellipse(x,y+26,64,13,0,0,7); ctx.fill();
-  const rocks=[[-58,18,16,9],[54,20,15,8],[-16,30,20,9],[24,29,14,8],[-40,28,13,8]];
-  for(const r of rocks){
-    ctx.fillStyle='#3d5a74';
-    ctx.beginPath(); ctx.ellipse(x+r[0],y+r[1],r[2],r[3],0,0,7); ctx.fill();
-    ctx.fillStyle='rgba(140,190,230,0.18)';
-    ctx.beginPath(); ctx.ellipse(x+r[0]-2,y+r[1]-3,r[2]*0.65,r[3]*0.5,0,0,7); ctx.fill();
+  ctx.save();
+  // 1) Sandhuelle + weicher Schatten — der Bewuchs sitzt IM Bahn-Boden
+  ctx.fillStyle='rgba(2,20,34,0.16)';
+  ctx.beginPath(); ctx.ellipse(c.x,c.y+3,c.mr*1.2,c.mr*0.42,0,0,7); ctx.fill();
+  ctx.fillStyle='#dcc98f';
+  ctx.beginPath(); ctx.ellipse(c.x,c.y+1,c.mr,c.mr*0.4,0,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(c.x+c.mr*0.45,c.y+2,c.mr*0.6,c.mr*0.26,0.2,0,7); ctx.fill();
+  ctx.fillStyle='rgba(246,236,203,0.5)';
+  ctx.beginPath(); ctx.ellipse(c.x-c.mr*0.25,c.y-0.5,c.mr*0.55,c.mr*0.2,0,0,7); ctx.fill();
+  // 2) Korallenbrocken — Riff-Schutt mischt sich unter die Sandkoerner
+  for(const rb of c.rubble){
+    ctx.fillStyle=rb.c;
+    ctx.beginPath(); ctx.arc(c.x+rb.dx,c.y+rb.dy,rb.r,0,7); ctx.fill();
   }
-  ctx.fillStyle='#c9b483';
-  ctx.beginPath(); ctx.ellipse(x,y+6,60,26,0,0,7); ctx.fill();
-  ctx.fillStyle='#e8d9a8';
-  ctx.beginPath(); ctx.ellipse(x,y+4,54,21,0,0,7); ctx.fill();
-  // Sandlapen (pfadgleich): der Sandpfad löst sich weich im Riff auf,
-  // die harte Pfadkante verschwindet unter dem Riff
-  ctx.beginPath(); ctx.ellipse(x-44,y-8,34,16,-0.15,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(x-58,y+2,22,12,-0.1,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(x+40,y-6,26,13,0.12,0,7); ctx.fill();
+  // 3) Bewuchs — das ganze Bueschel wiegt sich langsam wie eine
+  //    Wasserpflanze (zusaetzlich zur animierten Zweig-Bewegung)
+  const sway=Math.sin(T*0.8+c.x*0.045+c.y*0.03)*0.04;
+  ctx.translate(c.x,c.y); ctx.rotate(sway); ctx.translate(-c.x,-c.y);
+  for(const p of c.plants){
+    const px=c.x+p.dx, py=c.y+p.dy;
+    if(p.kind==='stag'){
+      reefStaghorn(px,py,-Math.PI/2+((p.seed%1)-0.5)*0.8,14*p.sc,p.sc>0.95?3:2,p.col[0],p.col[1],T,p.seed);
+    } else if(p.kind==='fan') reefSeaFan(px,py,T,0.75*p.sc,p.fan);
+    else if(p.kind==='anem') reefAnemone(px,py,p.anem,T,p.seed,0.8*p.sc);
+    else reefBrain(px,py,6.5*p.sc);
+  }
+  ctx.restore();
+}
+function drawPathCorals(){ for(const c of PATH_CORALS.road) drawCoralClump(c); }
+/* Ziel: die Sandbahn laeuft am Ende weich in einen dichten Korallen-
+   Garten ueber — Sandlappen + Schrott-Faecher lassen die Bahn auslaufen,
+   Biolumineszenz-Schein + Blasen markieren das Ziel. Keine Insel mehr. */
+function drawReefGarden(){
+  const T=time, E=PATH[PATH.length-1];
+  const gx=E.x-14, gy=E.y;
+  ctx.save();
+  // 0) Riff-Boden: unregmaessige, geschichtete Sandflecken (mehrere
+  //    ueberlagerte, leicht rotierte Ellipsen statt einer perfekten
+  //    Ellipse), zur Bahn hin verschoben — kein floating platform mehr,
+  //    der Innenkern deckt die harte Pfadkante (Rand + Rund-Kappe) ab
+  const fy=gy-8;
+  ctx.fillStyle='rgba(216,198,142,0.30)';
+  ctx.beginPath(); ctx.ellipse(gx+8,fy-2,100,40,-0.06,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx-44,fy+4,58,28,0.1,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx+52,fy-8,52,26,-0.12,0,7); ctx.fill();
+  ctx.fillStyle='rgba(220,203,148,0.58)';
+  ctx.beginPath(); ctx.ellipse(gx+4,fy,80,32,0.04,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx-36,fy+2,48,22,-0.08,0,7); ctx.fill();
+  ctx.fillStyle='#d8c795';
+  ctx.beginPath(); ctx.ellipse(gx,fy+2,62,26,0,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx-30,fy+4,40,18,0.08,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx+32,fy-2,38,18,-0.1,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx-10,fy+14,56,20,0.04,0,7); ctx.fill();
+  ctx.fillStyle='#e0d09e';
+  ctx.beginPath(); ctx.ellipse(gx-4,fy,48,20,0.05,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx+26,fy+2,30,14,-0.06,0,7); ctx.fill();
+  // Sandkoerner im Riff-Boden (dichter zum Ziel hin, wie Pfad-Speckles)
   ctx.fillStyle='rgba(148,126,78,0.5)';
-  for(let i=0;i<16;i++){
-    const sx=x-46+((i*53)%92), sy=y-2+((i*29)%16);
-    ctx.beginPath(); ctx.arc(sx,sy,0.9+((i*7)%3)*0.4,0,7); ctx.fill();
+  for(let i=0;i<24;i++){
+    const sx=gx-70+((i*61)%140), sy=fy-24+((i*37)%52);
+    ctx.beginPath(); ctx.arc(sx,sy,0.8+((i*7)%3)*0.4,0,7); ctx.fill();
   }
-  ctx.fillStyle='rgba(255,240,220,0.75)';
-  ctx.beginPath(); ctx.ellipse(x-26,y+10,3.4,2.2,0.4,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(x+32,y+6,2.8,1.8,-0.3,0,7); ctx.fill();
-  // 3) Bewuchs (hinten nach vorne geschichtet) — jeder Bewuchs bekommt
-  //    einen weichen Ambient-Oklusions-Schatten, damit er im Sand sitzt
-  const seat=(sx,sy,sw)=>{ ctx.fillStyle='rgba(2,20,34,0.18)';
-    ctx.beginPath(); ctx.ellipse(sx,sy,sw,sw*0.32,0,0,7); ctx.fill(); };
-  seat(x-40,y+13,12); seat(x-24,y+11,10); seat(x+6,y+14,11);
-  seat(x+28,y+11,9);  seat(x-6,y+17,12);  seat(x-36,y+14,8); seat(x+18,y+16,8);
-  reefSeaFan(x-40,y+12,T);
-  reefStaghorn(x-24,y+10,-1.35,20,3,'#e0567f','#ff8fb0',T,0.0);
-  reefStaghorn(x+6,y+13,-1.62,23,3,'#9a5fe0','#c9a2ff',T,2.1);
-  reefStaghorn(x+28,y+10,-1.95,18,3,'#e0704a','#ffb08a',T,4.2);
-  reefBrain(x-6,y+16,13);
-  reefAnemone(x-36,y+13,'#7de08a',T,1.0);
-  reefAnemone(x+18,y+15,'#6fd8e8',T,3.4);
-  // 4) Aus dem Riff aufsteigende Blasen
+  // 1) Sandlappen: weiche Zungen, die aus dem Riff-Boden zurueck auf die
+  //    Bahn greifen — die Bahn "woechst" weich ins Riff hinein
+  ctx.fillStyle='#e8d9a8';
+  ctx.beginPath(); ctx.ellipse(gx-58,gy-8,32,13,-0.12,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx-72,gy+6,22,10,-0.08,0,7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(gx+40,gy-6,26,11,0.1,0,7); ctx.fill();
+  // 2) Schrott-Faecher: Korallenbrocken dichten sich zum Ziel hin an
+  for(let i=0;i<34;i++){
+    const t=i/34;
+    const sx=gx-84+t*104+((i*37)%15)-7;
+    const sy=gy+((i*53)%40)-20;
+    ctx.fillStyle=RUBBLE_COLS[i%RUBBLE_COLS.length];
+    ctx.globalAlpha=0.3+0.55*t;
+    ctx.beginPath(); ctx.arc(sx,sy,0.9+((i*7)%3)*0.5,0,7); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // 3) Biolumineszenz-Schein (Ziel-Markierung, weich pulsierend)
+  const pulse=0.5+0.5*Math.sin(T*1.4);
+  const gg=ctx.createRadialGradient(gx,gy-8,4,gx,gy-8,84);
+  gg.addColorStop(0,'rgba(125,224,200,'+(0.13+0.08*pulse).toFixed(3)+')');
+  gg.addColorStop(0.55,'rgba(150,150,255,'+(0.07+0.05*pulse).toFixed(3)+')');
+  gg.addColorStop(1,'rgba(150,140,255,0)');
+  ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(gx,gy-8,84,0,7); ctx.fill();
+  // 4) Dichter Bueschel-Kranz (das Riff selbst)
+  for(const c of PATH_CORALS.garden) drawCoralClump(c);
+  // 5) Aus dem Riff aufsteigende Blasen
   for(let i=0;i<4;i++){
     const ph=(T*0.35+i*0.25)%1;
-    const bx=x-16+i*11+Math.sin(T*1.3+i*2.2)*5;
-    const by=y-16-ph*66;
+    const bx=gx-14+i*10+Math.sin(T*1.3+i*2.2)*5;
+    const by=gy-14-ph*60;
     ctx.fillStyle='rgba(190,235,255,'+(0.5*(1-ph)).toFixed(3)+')';
     ctx.beginPath(); ctx.arc(bx,by,1.6+ph*2.4,0,7); ctx.fill();
   }
-  // 5) Treibendes Plankton-Funkeln (Biolumineszenz-Staub)
-  for(let i=0;i<8;i++){
+  // 6) Plankton-Funkeln
+  for(let i=0;i<6;i++){
     const ph=(T*0.22+i*0.13)%1;
-    const sx=x-46+((i*67)%96)+Math.sin(T*0.8+i)*6;
-    const sy=y-10-ph*74;
-    const a=0.5*(1-ph)*Math.abs(Math.sin(T*2+i*1.3));
+    const sx=gx-40+((i*67)%84)+Math.sin(T*0.8+i)*6;
+    const sy=gy-8-ph*64;
+    const a=0.45*(1-ph)*Math.abs(Math.sin(T*2+i*1.3));
     ctx.fillStyle='rgba(200,255,240,'+a.toFixed(3)+')';
     ctx.beginPath(); ctx.arc(sx,sy,1.1,0,7); ctx.fill();
   }
@@ -1972,8 +2109,14 @@ function drawProjectiles(){
     ctx.fillStyle=p.color;
     if(p.kind==='ink'){
       ctx.beginPath(); ctx.arc(p.x,p.y,5,0,7); ctx.fill();
+      // Weisser Rand (kraeftig): der lila Tintenfleck muss vom dunklen
+      // Hintergrund abstechen + Glanzpunkt = nasser Tintentropfen
+      ctx.strokeStyle='rgba(255,255,255,0.95)'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.arc(p.x-1.6,p.y-1.8,1.3,0,7); ctx.fill();
       ctx.fillStyle='rgba(90,70,120,0.5)';
       ctx.beginPath(); ctx.arc(p.x-4,p.y+2,3,0,7); ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1.2; ctx.stroke();
     } else {
       ctx.beginPath(); ctx.arc(p.x,p.y,p.kind==='ice'?4:3.2,0,7); ctx.fill();
       ctx.fillStyle='rgba(255,255,255,0.6)';
@@ -1991,8 +2134,11 @@ function drawEffects(dt){
       ctx.beginPath(); ctx.arc(f.x,f.y,f.r*(1.6-f.t/0.35),0,7); ctx.stroke();
       ctx.globalAlpha=1;
     } else if(f.kind==='boom'){
-      ctx.fillStyle='rgba(90,70,130,'+(f.t/0.3*0.5)+')';
+      ctx.fillStyle='rgba(108,78,158,'+(f.t/0.3*0.58)+')';
       ctx.beginPath(); ctx.arc(f.x,f.y,f.r*(1.3-f.t/0.3*0.5),0,7); ctx.fill();
+      // Weisser Ring: der Tinten-Splash soll vom dunklen Hintergrund abstechen
+      ctx.strokeStyle='rgba(255,255,255,'+(f.t/0.3*0.5).toFixed(3)+')';
+      ctx.lineWidth=1.4; ctx.stroke();
     } else if(f.kind==='zap'){
       ctx.strokeStyle='#fff36b'; ctx.lineWidth=2.4; ctx.globalAlpha=Math.max(0,f.t/0.16);
       ctx.beginPath();

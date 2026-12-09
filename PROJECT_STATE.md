@@ -186,6 +186,30 @@ aufgehört haben". Umsetzung (Details: D11):
   enthält SAVE_API/newRunBtn/serializeState/loadSave/axoTdSaveLocal;
   Live-/api/save antwortet korrekt (Roundtrip + Delete verifiziert).
 
+## Verifiziert 08.12 (8. Runde — Axo-Lautstaerke, Riff aus der Bahn, Musik, Tinten-Rand)
+User-Feedback (vier Punkte, Details: D12). Umsetzung + Verifikation:
+- **Tinten-Lautstaerke skaliert jetzt:** SFX.pop() Voice-Limiter
+  (kills <130ms dämpfen sich, vol*=1/(1+n*0.85)). Test: 5x pop()
+  -> popTimes=*** keine Fehler.
+- **Tintenfleck mit weissem Rand:** Projektil #5c4a78 -> #9d7ee8
+  + 2px-weisser Rand + Glanzpunkt; Boom saettiger + weisser Ring.
+  Pixel-Scan: 548 helle-lila + 24 weisse Pixels am Blob (das
+  Vision-Modell ist bei 2px-Details unzuverlaessig — Pixel-Scan
+  zaehlt). Projektil + Boom im Browser gefangen (Capture + Crop).
+- **Riff waechst aus der Bahn:** alte Insel (drawReefGoal) geloescht;
+  PATH_CORALS: 26 Strassen-Bueschel entlang der ganzen Bahn (30%
+  durchbrechen sie) + 10-Bueschel-Zielgarten; Sandhuellen +
+  Korallenbrocken + ganz-Bueschel-Sway. Ziel-Riff-Boden =
+  unregmaessige ueberlagerte Ellipsen, deckt harte Pfadkante ab —
+  die Bahn endet IM Riff. Vision-Iterationen 5/10 -> 6/10 -> 7/10
+  ("anchored, irregular, merged with the path").
+- **Musik ohne Pfeifen:** kein Pitch-Gleiten mehr, komponierte
+  32-Schritt-Pentatonik-Melodie + Echo-Bus + Bass-Fundament,
+  kein Math.random() mehr. Scheduler-Test: musicStep laeuft
+  (9->17 in 2s bei 265ms/Step), AC running, melBus gebaut.
+- Regression: Welle 1 mit 3 Tuermen bei Speed 3 durchgespielt —
+  0 JS-Fehler (window.__errs leer), lives 100, node --check gruen.
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
