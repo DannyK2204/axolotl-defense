@@ -279,6 +279,17 @@ cv.width = W*DPR; cv.height = H*DPR; ctx.scale(DPR,DPR);
 const PATH = [
   {x:-50,y:140},{x:730,y:140},{x:730,y:310},{x:220,y:310},{x:220,y:500},{x:946,y:500}
 ];
+/* D14 (Aufgabe 14): Die Ziellinie liegt direkt vor dem Bildschirmrand
+   (12px vor dem Bahnende). Das Durchschlupf-Event ("Fisch ist
+   durchgekommen") feuert beim UEBERQUEREN dieser Linie — nicht erst,
+   wenn der Fisch weit hinter dem Bahnende verschwunden ist. */
+const GOAL_X = PATH[PATH.length-1].x - 12;
+const GOAL_DIST = (function(){
+  let d=0;
+  for(let s=0;s<PATH.length-2;s++) d+=Math.hypot(PATH[s+1].x-PATH[s].x, PATH[s+1].y-PATH[s].y);
+  const P=PATH[PATH.length-2];
+  return d + (GOAL_X - P.x); // das letzte Segment verlaeuft horizontal
+})();
 function distSeg(px,py,a,b){
   const dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy;
   let t = l2 ? ((px-a.x)*dx+(py-a.y)*dy)/l2 : 0;
@@ -341,9 +352,9 @@ const TOWERS = {
     applyB:(t,l)=>{ t.splash=[55,80,110,150][l]; t.rate=[0.7,0.8,0.9,1.1][l]; },
   },
   gift:{
-    name:'Gift-Axolotl', ico:'🧪', cost:260, color:'#8fdc5a', proj:'#c4f59a', pspeed:340,
+    name:'Gift-Axolotl', ico:'🧪', cost:370, color:'#8fdc5a', proj:'#c4f59a', pspeed:340,
     range:120, rate:1.3, dmg:2, poisonDps:3, poisonDur:2.5, unlock:60,
-    desc:'Giftige Sporen: Schaden über Zeit, stapelbar. Ab Welle 60 frei (nur dieser Run!).',
+    desc:'Giftige Sporen: Schaden über Zeit, stapelbar. Nach Welle 60 frei (nur dieser Run!).',
     A:{name:'Giftschwirbel', icon:'💪', costs:[200,480,1000],
        lvDesc:['Schaden 4','Schaden 8','Schaden 16']},
     B:{name:'Seuchenprobe', icon:'🧬', costs:[240,560,1150],
@@ -354,7 +365,7 @@ const TOWERS = {
   prisma:{
     name:'Prisma-Axolotl', ico:'💠', cost:420, color:'#3fe8d8', proj:'#b8fff4',
     range:180, rate:0.5, dmg:12, beamWidth:7, unlock:80,
-    desc:'Prisma-Strahl: durchdringt ALLE Fische in einer Linie. Ab Welle 80 frei (nur dieser Run!).',
+    desc:'Prisma-Strahl: durchdringt ALLE Fische in einer Linie. Nach Welle 80 frei (nur dieser Run!).',
     A:{name:'Fokus-Strahl', icon:'💪', costs:[350,750,1500],
        lvDesc:['Schaden 20','Schaden 34','Schaden 60']},
     B:{name:'Brechung', icon:'🔷', costs:[380,820,1650],
@@ -363,15 +374,20 @@ const TOWERS = {
     applyB:(t,l)=>{ t.beamWidth=[7,11,15,20][l]; if(l===3) t.range+=45; },
   },
   nacht:{
-    name:'Nacht-Axolotl', ico:'🌑', cost:500, color:'#4a3d6e', proj:'#8a6cff',
+    name:'Nacht-Axolotl', ico:'🌑', cost:5000, color:'#4a3d6e', proj:'#8a6cff',
     range:230, rate:0.15, dmg:25, blackhole:true, unlock:100,
-    desc:'🌑 Schwarzes Loch – saugt ALLE Fische an und zerstört sie. Ab Welle 100 frei (nur dieser Run!).',
-    A:{name:'Void-Kraft', icon:'💪', costs:[400,850,1800],
+    desc:'🌑 Schwarzes Loch – saugt ALLE Fische an und zerstört sie. Nach Welle 100 frei (nur dieser Run!).',
+    /* D14 (Aufgabe 17): Kaufpreis 500 (-> 5000). Die 6 Upgrade-Stufen
+       kosten zusammen 15000 (vorher 6450) und steigen pro Stufe stark. */
+    A:{name:'Void-Kraft', icon:'💪', costs:[1000,2500,4500],
        lvDesc:['Schaden 50','Schaden 90','Schaden 160']},
-    B:{name:'Ereignishorizont', icon:'🌀', costs:[450,950,2000],
-       lvDesc:['Schneller (7s)','Noch schneller (5s)','Riesenhaft (3,5s) + mehr Reichweite']},
+    B:{name:'Ereignishorizont', icon:'🌀', costs:[1000,2200,3800],
+       lvDesc:['Schneller (7s)','Noch schneller (5s)','Riesenhaft (3,5s) + minimale Reichweite']},
     applyA:(t,l)=>{ t.dmg=[25,50,90,160][l]; },
-    applyB:(t,l)=>{ t.rate=[0.15,0.19,0.25,0.33][l]; if(l===3) t.range+=60; },
+    /* D14 (Aufgabe 18): Der Radius-Sprung auf Stufe 3 war +60 (max 290).
+       Neu: +2 (max 232) — der Maximal-Radius ist um 20% gesenkt.
+       Stufe 1-2 bleiben unveraendert (kein Range-Bonus dort). */
+    applyB:(t,l)=>{ t.rate=[0.15,0.19,0.25,0.33][l]; if(l===3) t.range+=2; },
   },
 };
 
@@ -623,7 +639,9 @@ function updateEnemies(dt){
       if(dist<=move){ e.x=tgt.x; e.y=tgt.y; e.traveled+=dist; move-=dist; e.wp++; }
       else { e.x+=dx/dist*move; e.y+=dy/dist*move; e.traveled+=move; move=0; }
     }
-    if(e.wp>=PATH.length){ // durchgeschlüpft
+    if(e.traveled>=GOAL_DIST){ /* D14 (Aufgabe 14): Das Durchschlupf-Event
+       feuert beim Ueberqueren der Ziellinie (knapp vor dem Rand) —
+       nicht erst, wenn der Fisch weit hinter dem Bahnende ist. */
       enemies.splice(i,1);
       lives -= e.def.dmg;
       SFX.leak();
@@ -1121,9 +1139,12 @@ function updateHUD(){
   document.getElementById('roundVal').textContent=round;
   document.getElementById('bestVal').textContent=best;
 }
-// Unlocks are RUN-SCOPED: a tower unlocks when the CURRENT run reaches its
-// wave threshold and re-locks on restart (round resets to 0). Not best-based.
-function isLocked(key){ const u=TOWERS[key].unlock; return u!==undefined && round<u; }
+/* Unlocks are RUN-SCOPED: a tower unlocks when the CURRENT run reaches its
+   wave threshold and re-locks on restart (round resets to 0). Not best-based.
+   D14 (Aufgabe 16): Die Freischaltung gilt NACH der Stufe — ein Axo mit
+   unlock:N ist waehrend Welle N noch gesperrt und erst nach deren Abschluss
+   (Build-Phase + ab Welle N+1) als Belohnung frei. */
+function isLocked(key){ const u=TOWERS[key].unlock; return u!==undefined && (round<u || (waveActive && round===u)); }
 function buildCards(){
   const wrap=document.getElementById('cards');
   wrap.innerHTML='';
@@ -1206,10 +1227,16 @@ function renderPanel(){
   };
   const mx=document.getElementById('maxBtn');
   if(mx) mx.onclick=()=>{
-    // Alle offenen Stufen kaufen — so viele wie die Perlen reichen
-    let total=0, bought=0;
-    while(t.aLvl<3){ const c=d.A.costs[t.aLvl]; if(money<total+c) break; money-=c; t.spent+=c; t.aLvl++; d.applyA(t,t.aLvl); total+=c; bought++; }
-    while(t.bLvl<3){ const c=d.B.costs[t.bLvl]; if(money<total+c) break; money-=c; t.spent+=c; t.bLvl++; d.applyB(t,t.bLvl); total+=c; bought++; }
+    /* D14 (Aufgabe 12): Die alte Pruefung `money < total + c` zaehlte
+       die bereits ausgegebenen Perlen DOPPELT (money wird ja bei jedem
+       Kauf sofort senken, total zaehlt dieselbe Summe noch einmal).
+       Dadurch brach der Kauf zu frueh ab — obwohl genuegend Perlen fur
+       ALLE Stufen vorhanden waren — und der MAX-Button "erschien
+       wieder". Jede Stufe prueft jetzt nur ihre eigenen Kosten gegen
+       das aktuelle Guthaben. Gilt fuer ALLE Axo-Typen (generisch). */
+    let bought=0;
+    while(t.aLvl<3){ const c=d.A.costs[t.aLvl]; if(money<c) break; money-=c; t.spent+=c; t.aLvl++; d.applyA(t,t.aLvl); bought++; }
+    while(t.bLvl<3){ const c=d.B.costs[t.bLvl]; if(money<c) break; money-=c; t.spent+=c; t.bLvl++; d.applyB(t,t.bLvl); bought++; }
     if(bought){ SFX.upgrade(); updateHUD(); refreshCards(); renderPanel(); saveGame(); }
   };
   document.getElementById('sellBtn').onclick=()=>{
@@ -1495,49 +1522,74 @@ function drawPath(){
   // D13: Start-Felsen + Zielflagge kommen in den Vordergrund-Pass
   // (drawForeground nach den Gegnern) — die Bahn selbst endet nackig
 }
-/* Start (D13, Aufgabe 2): ein FELSEN, der aus dem Bildschirmrand in die
-   Bahn ragt — die Fische schwimmen aus einer dunklen Hoehle im Felsen
-   heraus. Gezeichnet wird er NACH den Gegnern (drawForeground), damit
-   sie hinter dem Felsen hervorkommen. */
+/* Start (D14, Aufgabe 13): Ein ECKIGER, facettierter Felsen — keine
+   "dicke Kugel" mehr. Gerade Kanten + flache Facetten in drei Toenen
+   (Licht von oben) lesen sich als echter Stein. Am rechten Felsensaum
+   sitzt ein echtes Maul: ein dunkles Loch mit Ueberhang-Lippe und
+   Randlicht — aus diesem Eingang kommen die Fische. Gezeichnet wird
+   er NACH den Gegnern (drawForeground), damit sie hinter dem Felsen
+   herverschwimmen. */
 function drawCaveStart(x,y){
   ctx.save();
-  // EIN massiver, EINFARBIGER Felsen — eine Silhouette (alle Ellipsen in
-  // einem Pfad, ein Flat-Fill). Ein Gradient liess die Ueberlagerungen
-  // als separate Bloecke in verschiedenen Tönen erscheinen.
-  // Randverankert: Teile mit x<0 ragen aus dem Bildschirm.
-  ctx.fillStyle='#33536e';
-  ctx.beginPath();
-  ctx.ellipse(x-14,y-2,46,42,0,0,7);
-  ctx.ellipse(x-26,y+8,30,28,0,0,7);
-  ctx.ellipse(x-2,y-24,26,20,0,0,7);
-  ctx.ellipse(x-4,y+20,36,24,0,0,7);
-  ctx.fill();
-  // dezenter Lichteinfall von oben (eine weiche Ellipse)
-  ctx.fillStyle='rgba(165,210,245,0.13)';
-  ctx.beginPath(); ctx.ellipse(x-16,y-24,32,13,-0.12,0,7); ctx.fill();
-  // Sandsockel, der mit dem Felsenkern verschmilzt (breit, unter dem Kern)
+  const P=(pts,col)=>{ // Polygon-Facette in Flat-Fill zeichnen
+    ctx.fillStyle=col; ctx.beginPath();
+    ctx.moveTo(x+pts[0][0],y+pts[0][1]);
+    for(let i=1;i<pts.length;i++) ctx.lineTo(x+pts[i][0],y+pts[i][1]);
+    ctx.closePath(); ctx.fill();
+  };
+  // Sandsockel unter dem Felsen
+  ctx.fillStyle='rgba(2,20,34,0.28)';
+  ctx.beginPath(); ctx.ellipse(x-6,y+44,58,13,0,0,7); ctx.fill();
   ctx.fillStyle='#c9b47e';
-  ctx.beginPath(); ctx.ellipse(x-12,y+34,44,12,0,0,7); ctx.fill();
-  ctx.fillStyle='rgba(2,20,34,0.18)';
-  ctx.beginPath(); ctx.ellipse(x-12,y+37,44,9,0,0,7); ctx.fill();
-  // Hoehleneingang: dunkles Maul am RECHTEN Rand des Felsens, genau auf
-  // der Bahn — die Bahn muendet sichtbar in die Hoehle, die Fische
-  // kommen aus ihr heraus
-  ctx.fillStyle='#04141f';
-  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,0,7); ctx.fill();
-  // Innerer Rand (Tiefen-Suggestion): heller Bogen auf der Felsenseite
-  ctx.strokeStyle='rgba(130,180,220,0.35)'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,Math.PI*0.42,Math.PI*1.58); ctx.stroke();
-  // Feiner Schein in der Hoehle
-  const gg=ctx.createRadialGradient(x+30,y,2,x+30,y,28);
-  gg.addColorStop(0,'rgba(30,80,120,0.35)'); gg.addColorStop(1,'rgba(4,20,31,0)');
-  ctx.fillStyle=gg;
-  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,0,7); ctx.fill();
-  // Aus der Hoehle aufsteigende Blasen
+  ctx.beginPath(); ctx.ellipse(x-8,y+42,54,11,0,0,7); ctx.fill();
+  // ===== Felsen-Koerper: eckige Silhouette, am Rand verankert (x<0) =====
+  P([[-52,-64],[-8,-76],[34,-66],[58,-40],[66,-6],[56,30],[34,58],[-2,70],[-40,60],[-58,22],[-56,-24]],'#22394e');
+  // Obere Lichtfacetten (Licht faellt von oben)
+  P([[-52,-64],[-8,-76],[34,-66],[22,-32],[-28,-26],[-54,-30]],'#4a6d8c');
+  P([[34,-66],[58,-40],[42,-6],[22,-32]],'#3d5f7c');
+  // Mittlere Facette
+  P([[-28,-26],[22,-32],[42,-6],[26,24],[-18,28],[-46,6]],'#375672');
+  // Schattenfacetten (unten, rechts, links tief)
+  P([[-40,60],[-18,28],[26,24],[34,58],[-2,70]],'#26415a');
+  P([[56,30],[66,-6],[42,-6],[26,24]],'#2a4560');
+  P([[-58,22],[-46,6],[-18,28],[-40,60]],'#1e3348');
+  // Helle Lichtkante entlang der Oberkante
+  ctx.strokeStyle='rgba(170,215,245,0.28)'; ctx.lineWidth=1.6; ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(x-50,y-62); ctx.lineTo(x-8,y-74); ctx.lineTo(x+32,y-64);
+  ctx.stroke();
+  // Risse, die vom Eingang ausstrahlen
+  ctx.strokeStyle='#1a2e40'; ctx.lineWidth=1.3;
+  ctx.beginPath();
+  ctx.moveTo(x+28,y-2);  ctx.lineTo(x+50,y-20);
+  ctx.moveTo(x+30,y+4);  ctx.lineTo(x+52,y+22);
+  ctx.moveTo(x+26,y-8);  ctx.lineTo(x+40,y-38);
+  ctx.moveTo(x+24,y+10); ctx.lineTo(x+34,y+40);
+  ctx.stroke();
+  // ===== HoehlEINGANG: dunkles Loch am rechten Felsensaum, mittig auf
+  // der Bahn (exakte Bahnbreite) — echte Tiefte + Ueberhang + Randlicht
+  ctx.fillStyle='#030f18';
+  ctx.beginPath(); ctx.ellipse(x+40,y,23,28,0,0,7); ctx.fill();
+  const hg=ctx.createRadialGradient(x+40,y+5,2,x+40,y,30);
+  hg.addColorStop(0,'rgba(1,6,11,0.95)');
+  hg.addColorStop(0.72,'rgba(9,28,45,0.55)');
+  hg.addColorStop(1,'rgba(9,28,45,0)');
+  ctx.fillStyle=hg;
+  ctx.beginPath(); ctx.ellipse(x+40,y,23,28,0,0,7); ctx.fill();
+  // Ueberhang-Lippe ueber dem Eingang (schattet die Oeffnung an)
+  P([[22,-27],[52,-23],[58,-9],[30,-15]],'#16293c');
+  // Randlicht: heller Bogen am unteren linken Rand des Mauls (Licht
+  // der sandigen Bahn faellt auf die Felsenkante)
+  ctx.strokeStyle='rgba(150,200,235,0.4)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(x+40,y,23,28,0,Math.PI*0.55,Math.PI*1.02); ctx.stroke();
+  // Geroell am Fuss (kleine eckige Brocken unterhalb der Bahn)
+  P([[34,40],[44,33],[55,41],[45,50]],'#2c4a63');
+  P([[62,47],[70,42],[77,49],[68,54]],'#284258');
+  // Aus dem Eingang aufsteigende Blasen
   for(let i=0;i<4;i++){
     const ph=(time*0.5+i*0.37)%1;
-    const bx=x+32+Math.sin((time+i*2)*2)*4;
-    const by=y-8-ph*56;
+    const bx=x+42+Math.sin((time+i*2)*2)*4;
+    const by=y-10-ph*56;
     ctx.fillStyle='rgba(190,235,255,'+(0.5*(1-ph)).toFixed(3)+')';
     ctx.beginPath(); ctx.arc(bx,by,2+ph*2.4,0,7); ctx.fill();
   }
@@ -1550,7 +1602,7 @@ function drawCaveStart(x,y){
    Fische bei der Ankunft unter der Flagge durchschwimmen koennen. */
 function drawGoalFlag(){
   const E=PATH[PATH.length-1];
-  const gx=E.x-30, gy=E.y;              // Ziellinie knapp vor dem Bahnende
+  const gx=GOAL_X, gy=E.y;             // D14: Ziellinie direkt vor dem Rand
   ctx.save();
   // Schachbrett-Ziellinie ueber die gesamte Bahnbreite
   const sq=7.5;
@@ -1732,24 +1784,28 @@ function drawAxolotl(x,y,color,angle,scale,typeKey,phase,attack){
   const angry = !!attack;
   // Small bead eyes set wide on the head (like the real animal)
   if(isNacht){
+    /* D14 (Aufgabe 19): Auch der Nacht-Axolotl bekommt im Aggro-Modus
+       den gleichen bestimmten Grimmige-Look wie die anderen: RUNDE
+       leuchtende Augen (keine ovalen Schlitze mehr), schraege
+       Augenbrauen und ein O-Mund. Die leuchtende Farbigkeit bleibt. */
     ctx.fillStyle='#c9b8ff';
-    const eyeH=angry?1.0:2.3; // narrowed glowing slits while attacking
-    const eyeW=angry?2.4:1.9;
-    ctx.beginPath(); ctx.ellipse(-8.8,-9,eyeW,eyeH,0,0,7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(8.8,-9,eyeW,eyeH,0,0,7); ctx.fill();
-    if(!angry){
-      ctx.fillStyle='#fff';
-      ctx.beginPath(); ctx.arc(-9.4,-10,0.8,0,7); ctx.fill();
-      ctx.beginPath(); ctx.arc(8.2,-10,0.8,0,7); ctx.fill();
-    }
+    ctx.beginPath(); ctx.ellipse(-8.8,-9,2.0,2.5,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8.8,-9,2.0,2.5,0,0,7); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(-9.4,-10,0.8,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(8.2,-10,0.8,0,7); ctx.fill();
     ctx.strokeStyle='#c9b8ff'; ctx.lineWidth=1.3;
     if(angry){
-      // Scowl: mouth corners low, center high (an inverted curve reads as
-      // a frown; a U-shape would still look like a smile) + slanted brows
-      ctx.beginPath(); ctx.moveTo(-5,0.8); ctx.quadraticCurveTo(0,-1.8,5,0.8); ctx.stroke();
-      ctx.lineWidth=1.6;
+      // Slanted brows — gleiche Geometrie wie bei den anderen Axos
+      ctx.lineWidth=1.5;
       ctx.beginPath(); ctx.moveTo(-11.6,-13.4); ctx.lineTo(-6.6,-11.4); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(11.6,-13.4); ctx.lineTo(6.6,-11.4); ctx.stroke();
+      // O-Mund wie bei allen anderen — dunkel gefuellt mit leuchtendem
+      // Rand, damit er auf dem dunklen Nachtkopf sichtbar bleibt
+      ctx.fillStyle='#141026';
+      ctx.beginPath(); ctx.ellipse(0,-0.4,2.6,3.1,0,0,7); ctx.fill();
+      ctx.strokeStyle='rgba(201,184,255,0.55)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.ellipse(0,-0.4,2.6,3.1,0,0,7); ctx.stroke();
     } else {
       // Glowing mouth line
       ctx.beginPath(); ctx.moveTo(-4.5,-2.1); ctx.quadraticCurveTo(0,1.4,4.5,-2.1); ctx.stroke();

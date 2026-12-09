@@ -26,3 +26,24 @@ Fülle dafür den raum in dem die perlen, leben usw stehen mit größeren fenste
 
 10. Wenn ich das Spiel mit aktivierter Auto Funktion beende und neustarte, fängt das spiel direkt mit Auto an obwohl ich noch keine axos platziert hab. passe das so an, dass bei Neustart die Auto Funktion deaktiviert ist.
 
+11. Siehe Screenshot 2026-12-09 023231  Zwei Axos haben keine wütenden O Münder wenn sie aggro haben. Gift und Prisma Axo.
+
+12. Der Max Button funkioniert nicht perfekt. manchmal erscheint nach dem kaufen aller Upgrades wieder ein button für max upgrade. bei allen axos checken und überarbeiten. passiert obwohl genügend perlen vorhanden sind. 
+
+13. Der Start sieht jetzt noch schlimmer aus. Du müsstest sowas visualisieren und gegen checken. Ich möchte dafür einen richtigen Felsen in dem ein Loch, bzw ein eingang ist, und aus dem sollen die fische raus kommen. Die dicke Kugel die da aktuell ist, ist maximal scheiße. 
+
+14. Verschiebe die Ziellinie noch ein stück weiter nach hinten, kurz vor den rand. und beim überqueren soll dann auch das Event getriggert werden dass ein fisch durchgekommen ist. nicht erst wenn der fisch schon lange durch die Ziellinie ist.
+
+15. Mache den Gift Axo teurer. er soll zwischen dem Prisma und Tinten liegen vom Preis her.
+
+16. Man bekommt die freischaltbaren Axos aktuell auf der Stufe und nicht nach der stufe. zb den nacht axo während stufe 100, statt als Belohnung danach, also auf stufe 101. Bitte überarbeiten.
+
+17. Den Nacht Axo sehr viel teurer machen. 5000 Perlen zum kaufen. Die Upgrades auch teurer. kosten für max upgrade aktuell 6450 Perlen. auf 15000 erhöhen und auf die stufen aufteilen.
+
+18. Der Nacht Axo bekommt bei der letzten Stufe des Upgrades, also 3/3 einen höheren Radius. Senke den maximal Radius um 20%. Bis Stufe 2 beibehalten, es geht nur um die letzte stufe bei der der radius sehr stark erhöht wird.
+
+19. Der Nacht Axo guckt im Aggro Modus als wäre er schlecht gelaunt. Bitte wie bei den anderen schräge Augenbrauen machen. Auch Runde Augen lassen. Aktuell werden sie oval förmig im Aggro, das sieht komisch aus. Gerne wie bei den anderen.
+
+20. Vergleiche die dps aller axos (außer Nacht Axo) bei stufe 1 Upgrades und bei max Upgrades. Passe ggf an. Blasen Axo soll einen sehr hohen dps haben weil er immer nur ein ziel angreifen kann. Ein Tinten Axo soll etwas weniger haben weil er starken flächen Damage hat. genau wie mit dem gift axo. passe die werte gerne an. am besten simulierst du ein spiel und schaust wie sich alle axos verhalten. simuliere bis stufe 150. Passe das leben der Gegner fische an bei bedarf. es soll insgesamt ein bisschen schwer sein, aber auf keinen fall unmaCHbar. man soll sich schon einen guten Vorteil erspielen können. Passe auch die kosten an, wie viele perlen man verdient etc. Bringe alles ins Gleichgewicht. Erstelle vorher eine Kopie des aktuellen spiels damit, falls das neue schadensmodell und so nicht passt, wir zur not das alte wieder verwenden können. Steigende Schwierigkeit mit höherer welle. Ab Stufe 120, sehr zäh, aber nicht unmöglich. 
+
+21. Wenn das Spiel vorbei ist und man auf nochmal spielen drückt, kommt man zwar auf ein leeren Spielfeld, aber die erste Welle startet nicht. Es steht dann immer noch dass die zuletzt gespielte Welle läuft obwohl man schon wieder am anfang ist. Bitte beheben. Wenn man auf nochmal spielen drückt sollte man natürlich bei der ersten welle starten können. Aktuell einfach graue fläche mit alter welle. Man muss den browser neu laden damit es wieder geht.

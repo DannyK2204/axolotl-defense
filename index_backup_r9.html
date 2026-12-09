@@ -1,0 +1,2217 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axolotl Defense – Unterwasser-Tower-Defense</title>
+<style>
+  :root{
+    --bg1:#04263e; --bg2:#063a5c; --panel:#0a2f4a; --panel2:#0d3a5c;
+    --sand:#e8d9a8; --accent:#5fd4ff; --pink:#f7a8c4; --good:#7de08a; --bad:#ff7d6e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:radial-gradient(1200px 700px at 50% -10%, #0a5a8a 0%, var(--bg2) 45%, var(--bg1) 100%);
+    min-height:100vh; color:#eaf6ff; font-family:'Segoe UI', system-ui, sans-serif;
+    display:flex; flex-direction:column; align-items:center; padding:10px; gap:8px;
+  }
+  h1{font-size:20px; letter-spacing:1px; text-shadow:0 2px 8px #003;}
+  h1 span{color:var(--pink);}
+  #topbar{
+    width:min(984px,98vw); display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    background:linear-gradient(#0d4066,#0a3252); border:1px solid #1b5f8f; border-radius:12px;
+    padding:8px 12px; font-size:15px;
+  }
+  /* D13 (Aufgabe 9): groessere HUD-Fenster — sie fuellen den durch das
+     Entfernen des Hinweis-Texts freigewordenen Raum in der Leiste. */
+  .stat{display:flex; align-items:center; gap:8px; background:#08283f; padding:9px 16px; border-radius:10px; border:1px solid #164a71; font-size:16px;}
+  .stat b{color:var(--accent); font-variant-numeric:tabular-nums;}
+  #livesVal{color:#ff9db0;}
+  #gamearea{position:relative; width:min(960px,98vw);}
+  canvas{
+    width:100%; display:block; border-radius:14px; border:2px solid #1b5f8f;
+    box-shadow:0 10px 40px rgba(0,10,30,.6); cursor:crosshair; background:#063a5c;
+    touch-action:none; -webkit-touch-callout:none;
+  }
+  *{-webkit-tap-highlight-color:transparent;}
+  #bottombar{
+    width:min(984px,98vw); display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;
+    background:linear-gradient(#0d4066,#0a3252); border:1px solid #1b5f8f; border-radius:12px; padding:10px;
+  }
+  .card{
+    flex:1 1 130px; background:var(--panel); border:2px solid #1b5f8f; border-radius:10px;
+    padding:8px; cursor:pointer; text-align:center; transition:transform .08s, border-color .08s;
+    user-select:none;
+  }
+  .card:hover{transform:translateY(-2px); border-color:var(--accent);}
+  .card.sel{border-color:var(--pink); background:#123c5e; box-shadow:0 0 14px #f7a8c455;}
+  .card.poor{opacity:.45; cursor:not-allowed;}
+  .card.locked{opacity:.55; cursor:not-allowed; border-style:dashed;}
+  .card.locked .ico{filter:grayscale(1);}
+  .card .nm{font-weight:700; font-size:13px;}
+  .card .cst{color:var(--accent); font-size:13px; margin-top:2px;}
+  .card .dsc{font-size:10.5px; color:#9fc9e8; margin-top:3px; line-height:1.25;}
+  .card .ico{font-size:22px;}
+  #startBtn{
+    flex:0 0 170px; font-size:16px; font-weight:800; border:none; border-radius:10px; cursor:pointer;
+    background:linear-gradient(#39b56b,#2a8f52); color:#fff; padding:10px;
+    box-shadow:0 4px 0 #1d6b3c; transition:transform .05s;
+  }
+  #startBtn:active{transform:translateY(2px); box-shadow:0 2px 0 #1d6b3c;}
+  #startBtn:disabled{background:#3c5a70; box-shadow:0 4px 0 #2a4356; cursor:default; color:#bcd6e8;}
+  #speedBtn{
+    flex:0 0 76px; font-size:15px; font-weight:700; border:1px solid #1b5f8f; border-radius:10px;
+    background:var(--panel2); color:#eaf6ff; cursor:pointer;
+  }
+  #speedBtn.fast{background:#7a4bd0; border-color:#a97fff;}
+  #autoBtn{
+    flex:0 0 104px; font-size:14px; font-weight:700; border:1px solid #1b5f8f; border-radius:10px;
+    background:var(--panel2); color:#eaf6ff; cursor:pointer;
+  }
+  #autoBtn.on{background:#2a8f52; border-color:#7de08a; box-shadow:0 0 10px rgba(125,224,138,0.4);}
+  #panel{
+    position:absolute; right:10px; top:10px; width:220px; background:#0a2f4aee; border:1px solid #2a7ab0;
+    border-radius:12px; padding:10px; font-size:13px; display:none; backdrop-filter:blur(4px);
+  }
+  #panel h3{font-size:14px; color:var(--pink); margin-bottom:4px;}
+  #panel .row{margin:6px 0; color:#cfe8f8; font-size:12px;}
+  #panel button{
+    width:100%; margin-top:6px; padding:7px; border:none; border-radius:8px; cursor:pointer;
+    font-weight:700; font-size:12.5px;
+  }
+  .buy{background:#2a8f52; color:#fff;}
+  .buy:disabled{background:#3c5a70; color:#9db8ca; cursor:default;}
+  .sell{background:#8f3a2a; color:#fff;}
+  .close{background:#33597a; color:#dcecf8;}
+  #overlay{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:#03202fd9; border-radius:14px; flex-direction:column; gap:12px; text-align:center;
+  }
+  #overlay h2{font-size:34px; color:var(--pink); text-shadow:0 3px 12px #000;}
+  #overlay p{font-size:16px; color:#cfe8f8;}
+  #overlay button{
+    font-size:17px; font-weight:800; padding:10px 26px; border:none; border-radius:10px; cursor:pointer;
+    background:linear-gradient(#39b56b,#2a8f52); color:#fff;
+  }
+  .lv{display:inline-block; background:#12466e; border-radius:6px; padding:1px 6px; font-size:11px; color:#8fd4ff;}
+  /* ---------- Namenseingabe & Bestenliste ---------- */
+  .modal{
+    position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    background:#03202fdd; backdrop-filter:blur(3px); padding:12px;
+  }
+  .modal .box{
+    width:min(430px,94vw); background:linear-gradient(#0d4066,#0a3252); border:1px solid #2a7ab0;
+    border-radius:14px; padding:18px; text-align:center; box-shadow:0 14px 50px rgba(0,10,30,.7);
+  }
+  .modal h2{font-size:20px; color:var(--pink); margin-bottom:6px;}
+  .modal p{font-size:13px; color:#9fc9e8; margin-bottom:12px;}
+  .modal input{
+    width:100%; padding:11px 12px; font-size:16px; border-radius:9px; border:1px solid #2a7ab0;
+    background:#08283f; color:#eaf6ff; outline:none; text-align:center;
+  }
+  .modal input:focus{border-color:var(--accent);}
+  .modal .ok{
+    margin-top:12px; width:100%; font-size:16px; font-weight:800; padding:11px; border:none; border-radius:10px;
+    cursor:pointer; background:linear-gradient(#39b56b,#2a8f52); color:#fff; box-shadow:0 4px 0 #1d6b3c;
+  }
+  .modal .ok:active{transform:translateY(2px); box-shadow:0 2px 0 #1d6b3c;}
+  .modal .skip{margin-top:8px; background:none; border:none; color:#9fc9e8; font-size:12.5px; cursor:pointer; text-decoration:underline;}
+  #boardList{max-height:320px; overflow-y:auto; margin:4px 0 8px; text-align:left;}
+  .brow{
+    display:flex; align-items:center; gap:8px; background:#08283f; border:1px solid #164a71;
+    border-radius:8px; padding:7px 10px; margin:5px 0; font-size:14px;
+  }
+  .brow.me{border-color:var(--pink); background:#123c5e;}
+  .brow .brank{width:30px; text-align:center; font-weight:700; color:var(--accent); flex:0 0 auto;}
+  .brow .bname{flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .brow .blvl{color:var(--good); font-weight:700; flex:0 0 auto;}
+  .bload{color:#9fc9e8; font-size:13.5px; padding:14px 0; text-align:center;}
+  .helpSec{margin:11px 0; text-align:left;}
+  .helpSec h3{font-size:14px; color:var(--accent); margin-bottom:3px;}
+  .helpSec p{font-size:12.5px; color:#cfe8f8; line-height:1.45; margin:0;}
+  .helpList{margin:4px 0 0; padding-left:18px; font-size:12.5px; color:#cfe8f8; line-height:1.5;}
+  .helpList li{margin:3px 0;}
+  @media (max-width:700px){
+    .modal .box{padding:14px;}
+    .modal input{font-size:16px;}
+    .brow{font-size:13px; padding:6px 8px;}
+    #boardBtn .btxt{display:none;}
+  }
+  /* ---------- Smartphone / kleiner Screen ---------- */
+  @media (max-width:700px){
+    body{padding:4px; gap:5px;}
+    h1{font-size:15px;}
+    h1 small{display:none;}
+    #topbar{font-size:13px; gap:6px; padding:6px 8px; border-radius:9px;}
+    .stat{padding:7px 11px; gap:5px; border-radius:8px; font-size:13.5px;}
+    #gamearea{width:99vw;}
+    canvas{border-radius:9px;}
+    #bottombar{padding:6px; gap:6px; border-radius:9px;}
+    #cards{gap:6px !important;}
+    .card{flex:1 1 44%; padding:7px 4px;}
+    .card .dsc{display:none;}
+    .card .ico{font-size:22px;}
+    .card .nm{font-size:12.5px;}
+    .card .cst{font-size:12.5px;}
+    #startBtn{flex:1 1 58%; font-size:15px; padding:12px;}
+    #speedBtn{flex:0 0 66px; font-size:14px;}
+    #autoBtn{flex:0 0 92px; font-size:13px;}
+    /* Mobile: upgrade panel becomes a fixed bottom sheet pinned to the
+       viewport bottom (over the card bar) so the WHOLE play field and the
+       axolotl's range ring stay visible; upgrade paths and the action
+       buttons sit side by side to keep it short. */
+    #panel{position:fixed; left:6px; right:6px; top:auto; bottom:6px; width:auto; padding:8px 10px; font-size:13px;
+      max-height:46vh; overflow-y:auto; box-shadow:0 -8px 26px rgba(0,0,0,0.55); z-index:40;}
+    #panel .upgRow{display:flex; gap:6px;}
+    #panel .upgRow .row{flex:1 1 0; min-width:0;}
+    #panel .actRow{display:flex; gap:6px;}
+    #panel .actRow button{flex:1 1 0; margin-top:6px; padding:9px !important; font-size:13px !important;}
+    #panel h3{font-size:13px; margin-bottom:2px;}
+    #panel .row{font-size:12.5px; margin:5px 0;}
+    #panel button{padding:11px; font-size:14px;}
+    #overlay h2{font-size:24px;}
+    #overlay p{font-size:14px; padding:0 12px;}
+  }
+</style>
+</head>
+<body>
+<h1>🌸 AXOLOTL <span>DEFENSE</span> 🌸 <small style="font-size:12px;color:#9fc9e8">– Unterwasser-Tower-Defense im Bloons-Stil –</small></h1>
+
+<div id="topbar">
+  <div class="stat">🫧 Perlen: <b id="moneyVal">0</b></div>
+  <div class="stat">❤️ Leben: <b id="livesVal">0</b></div>
+  <div class="stat">🌊 Welle: <b id="roundVal">0</b></div>
+  <div class="stat">🏆 Rekord: <b id="bestVal">0</b></div>
+  <div class="stat" id="boardBtn" title="Bestenliste anzeigen" style="cursor:pointer">🏆 <span class="btxt">Bestenliste</span></div>
+  <div class="stat" id="sndBtn" title="Sound an/aus" style="cursor:pointer">🔊</div>
+  <div class="stat" id="infoBtn" title="Spielhilfe" style="cursor:pointer">❓</div>
+  <div class="stat" id="newRunBtn" title="Neu starten (verwirft den gespeicherten Stand)" style="cursor:pointer">🔄</div>
+</div>
+
+<div id="gamearea">
+  <canvas id="cv" width="960" height="640"></canvas>
+  <div id="panel"></div>
+  <div id="overlay">
+    <h2 id="ovTitle">Das Riff ist gefallen!</h2>
+    <p id="ovText"></p>
+    <button onclick="restart()">🔄 Nochmal spielen</button>
+  </div>
+</div>
+
+<div id="bottombar">
+  <div id="cards" style="display:flex;gap:8px;flex:1 1 auto;flex-wrap:wrap;"></div>
+  <button id="startBtn">▶ Welle 1 starten</button>
+  <button id="speedBtn" title="Spielgeschwindigkeit">▶ 1x</button>
+  <button id="autoBtn" title="Wellen automatisch fortsetzen">🤖 Auto: Aus</button>
+</div>
+
+<div class="modal" id="nameModal">
+  <div class="box">
+    <h2>🌸 Wer sind wir hier? 🌸</h2>
+    <p>Gib deinen Namen an – er erscheint in der globalen Bestenliste, und dein Spielstand wird geräteübergreifend gespeichert!</p>
+    <input id="nameInput" type="text" maxlength="24" placeholder="Dein Name…" autocomplete="off">
+    <button class="ok" id="nameOk">🫧 Los geht's!</button>
+    <button class="skip" id="nameSkip" style="display:none">Später (ohne Namen spielen)</button>
+  </div>
+</div>
+
+<div class="modal" id="boardModal">
+  <div class="box">
+    <h2>🏆 globale Bestenliste</h2>
+    <p>Die höchsten Wellen aller Axolotl-Hüter</p>
+    <div id="boardList"><div class="bload">Lade Bestenliste…</div></div>
+    <button class="skip" id="boardRename">✏️ Namen ändern</button>
+    <button class="ok" id="boardClose">Schließen</button>
+  </div>
+</div>
+
+<div class="modal" id="infoModal">
+  <div class="box" style="max-height:84vh; overflow-y:auto;">
+    <h2>🌸 Axolotl-Defense – So geht's 🌸</h2>
+    <div class="helpSec">
+      <h3>🎯 Ziel</h3>
+      <p>Stoppe die Fische, bevor sie das Korallenriff erreichen. Jeder durchgeschlüpfte Fisch kostet Leben.</p>
+    </div>
+    <div class="helpSec">
+      <h3>🫧 Axolotls platzieren</h3>
+      <p>Tippe unten auf eine Axolotl-Karte und dann auf eine freie Sandstelle. Erneutes Antippen der Karte / Rechtsklick / Esc bricht ab.</p>
+    </div>
+    <div class="helpSec">
+      <h3>⬆️ Verbessern &amp; verkaufen</h3>
+      <p>Tippe ein platziertes Axolotl an – das öffnet das Upgrade-Panel mit zwei Pfaden: <b style="color:#ffd75e">Gold (A)</b> für Schaden/Effekt und <b style="color:#7de0ff">Cyan (B)</b> für die Spezialität. Deine Stufen siehst du auch als kleine Pill-Badges unter dem Axolotl. Verkaufen gibt 70% zurück.</p>
+    </div>
+    <div class="helpSec">
+      <h3>🤖 Auto-Welle &amp; Tempo</h3>
+      <p>Mit <b>🤖 Auto</b> kommen die Wellen von allein (ohne Button zu drücken) und werden mit dem <b>▶-Speed</b>-Button (1x/2x/3x) immer schneller. Ein Name wird nur für die Bestenliste abgefragt.</p>
+    </div>
+    <div class="helpSec">
+      <h3>🧬 Deine Axolotls</h3>
+      <ul class="helpList">
+        <li>🫧 <b>Blasen</b> – schnelle Blasen, günstiger Klassiker.</li>
+        <li>❄️ <b>Eis</b> – Eiskristalle verlangsamen Fische stark.</li>
+        <li>⚡ <b>Licht</b> – Blitzkette springt auf mehrere Fische über.</li>
+        <li>🖤 <b>Tinte</b> – Tintenbomben mit Flächenschaden.</li>
+        <li>🧪 <b>Gift</b> – Schaden über Zeit, stapelbar.</li>
+        <li>💠 <b>Prisma</b> – Strahl durchdringt alle Fische in einer Linie.</li>
+        <li>🌑 <b>Nacht</b> – Schwarzes Loch saugt ALLE Fische an.</li>
+      </ul>
+    </div>
+    <div class="helpSec">
+      <h3>🔓 Freischaltungen (wichtig!)</h3>
+      <p>Gift ab <b>Welle 60</b>, Prisma ab <b>Welle 80</b> und Nacht ab <b>Welle 100</b> werden <b>nur für den laufenden Run</b> freigeschaltet. Startest du neu, sind sie wieder gesperrt – erreiche die Welle in einem Run, um das Axolotl dort zu benutzen.</p>
+    </div>
+    <div class="helpSec">
+      <h3>💾 Automatischer Spielstand</h3>
+      <p>Dein Fortschritt wird automatisch gespeichert: bei jedem wellenende, nach Upgrades/Käufen/Verkäufen und beim Verlassen der Seite. Mit dem <b>gleichen Namen</b> machst du auf jedem Gerät genau dort weiter, wo du aufgehört hast (mitten in einer Welle startet diese Welle nochmal). <b>🔄</b> in der Leiste startet einen neuen Lauf und verwirft den alten Stand. Bei Game Over beginnt der nächste Lauf automatisch frisch.</p>
+    </div>
+    <button class="ok" id="infoClose">Verstanden! 🌸</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= Grundlagen ================= */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = 960, H = 640;
+// High-DPI-Rendering: auf Smartphones/Retina schärfer zeichnen
+const DPR = Math.min(2, window.devicePixelRatio||1);
+cv.width = W*DPR; cv.height = H*DPR; ctx.scale(DPR,DPR);
+const PATH = [
+  {x:-50,y:140},{x:730,y:140},{x:730,y:310},{x:220,y:310},{x:220,y:500},{x:946,y:500}
+];
+function distSeg(px,py,a,b){
+  const dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy;
+  let t = l2 ? ((px-a.x)*dx+(py-a.y)*dy)/l2 : 0;
+  t = Math.max(0,Math.min(1,t));
+  const x=a.x+dx*t, y=a.y+dy*t;
+  return Math.hypot(px-x,py-y);
+}
+function distPath(x,y){
+  let m=1e9;
+  for(let i=0;i<PATH.length-1;i++) m=Math.min(m,distSeg(x,y,PATH[i],PATH[i+1]));
+  return m;
+}
+function pathLen(){ let L=0; for(let i=0;i<PATH.length-1;i++) L+=Math.hypot(PATH[i+1].x-PATH[i].x,PATH[i+1].y-PATH[i].y); return L; }
+const TOTAL_LEN = pathLen();
+
+/* ================= Turm-Typen ================= */
+const TOWERS = {
+  bubble:{
+    name:'Blasen-Axolotl', ico:'🫧', cost:60, color:'#f7a8c4', proj:'#cdeeff', pspeed:430,
+    range:115, rate:2.4, dmg:1,
+    desc:'Schießt schnelle Blasen. Günstiger Klassiker.',
+    A:{name:'Harte Blasen', icon:'💪', costs:[70,180,420],
+       lvDesc:['Schaden 2','Schaden 4','Schaden 10']},
+    B:{name:'Blasenhagel', icon:'⚡', costs:[80,200,460],
+       lvDesc:['Tempo +40%','Tempo +80%','Tempo +130%']},
+    applyA:(t,l)=>{ t.dmg=[1,2,4,10][l]; },
+    applyB:(t,l)=>{ t.rate=[2.4,3.4,4.3,5.6][l]; },
+  },
+  ice:{
+    name:'Eis-Axolotl', ico:'❄️', cost:110, color:'#a8e4ff', proj:'#e6f9ff', pspeed:380,
+    range:105, rate:1.1, dmg:1, slow:[0.55,0.42,0.3,0.16],
+    desc:'Eiskristalle verlangsamen Fische stark.',
+    A:{name:'Gletschersplitter', icon:'💪', costs:[120,260,560],
+       lvDesc:['Schaden 2','Schaden 4','Schaden 12']},
+    B:{name:'Tiefkühlung', icon:'❄', costs:[130,280,600],
+       lvDesc:['Starke Verlangsamung','Noch stärker','Fast Stillstand']},
+    applyA:(t,l)=>{ t.dmg=[1,2,4,12][l]; },
+    applyB:(t,l)=>{ t.slow=[0.55,0.42,0.3,0.16].slice(); t.slowDur=[1.6,2.2,3,4.5][l]; t.range+= l*8; },
+  },
+  spark:{
+    name:'Licht-Axolotl', ico:'⚡', cost:190, color:'#ffe066', proj:'#fff3b0',
+    range:125, rate:0.9, dmg:3, chains:2,
+    desc:'Blitzkette springt auf mehrere Fische über.',
+    A:{name:'Hochspannung', icon:'💪', costs:[200,420,900],
+       lvDesc:['Schaden 5','Schaden 9','Schaden 22']},
+    B:{name:'Kettenblitz', icon:'🔗', costs:[220,460,980],
+       lvDesc:['3 Ketten','4 Ketten','6 Ketten + Reichweite']},
+    applyA:(t,l)=>{ t.dmg=[3,5,9,22][l]; },
+    applyB:(t,l)=>{ t.chains=[2,3,4,6][l]; if(l===3) t.range+=30; },
+  },
+  ink:{
+    name:'Tinten-Axolotl', ico:'🖤', cost:330, color:'#b48ae0', proj:'#9d7ee8', pspeed:300,
+    range:135, rate:0.7, dmg:8, splash:55,
+    desc:'Tintenbomben mit Flächenschaden.',
+    A:{name:'Schwarze Löcher', icon:'💪', costs:[300,620,1300],
+       lvDesc:['Schaden 14','Schaden 26','Schaden 70']},
+    B:{name:'Große Tinte', icon:'💥', costs:[320,660,1400],
+       lvDesc:['Mehr Flächeneffekt','Noch größer','Riesen-Explosion']},
+    applyA:(t,l)=>{ t.dmg=[8,14,26,70][l]; },
+    applyB:(t,l)=>{ t.splash=[55,80,110,150][l]; t.rate=[0.7,0.8,0.9,1.1][l]; },
+  },
+  gift:{
+    name:'Gift-Axolotl', ico:'🧪', cost:260, color:'#8fdc5a', proj:'#c4f59a', pspeed:340,
+    range:120, rate:1.3, dmg:2, poisonDps:3, poisonDur:2.5, unlock:60,
+    desc:'Giftige Sporen: Schaden über Zeit, stapelbar. Ab Welle 60 frei (nur dieser Run!).',
+    A:{name:'Giftschwirbel', icon:'💪', costs:[200,480,1000],
+       lvDesc:['Schaden 4','Schaden 8','Schaden 16']},
+    B:{name:'Seuchenprobe', icon:'🧬', costs:[240,560,1150],
+       lvDesc:['Gift 5/s (3,5s)','Gift 8/s (4,5s)','Gift 12/s (6s) + Reichweite']},
+    applyA:(t,l)=>{ t.dmg=[2,4,8,16][l]; },
+    applyB:(t,l)=>{ t.poisonDps=[3,5,8,12][l]; t.poisonDur=[2.5,3.5,4.5,6][l]; if(l===3) t.range+=25; },
+  },
+  prisma:{
+    name:'Prisma-Axolotl', ico:'💠', cost:420, color:'#3fe8d8', proj:'#b8fff4',
+    range:180, rate:0.5, dmg:12, beamWidth:7, unlock:80,
+    desc:'Prisma-Strahl: durchdringt ALLE Fische in einer Linie. Ab Welle 80 frei (nur dieser Run!).',
+    A:{name:'Fokus-Strahl', icon:'💪', costs:[350,750,1500],
+       lvDesc:['Schaden 20','Schaden 34','Schaden 60']},
+    B:{name:'Brechung', icon:'🔷', costs:[380,820,1650],
+       lvDesc:['Breiter Strahl','Noch breiter','Max. Breite + Reichweite']},
+    applyA:(t,l)=>{ t.dmg=[12,20,34,60][l]; },
+    applyB:(t,l)=>{ t.beamWidth=[7,11,15,20][l]; if(l===3) t.range+=45; },
+  },
+  nacht:{
+    name:'Nacht-Axolotl', ico:'🌑', cost:500, color:'#4a3d6e', proj:'#8a6cff',
+    range:230, rate:0.15, dmg:25, blackhole:true, unlock:100,
+    desc:'🌑 Schwarzes Loch – saugt ALLE Fische an und zerstört sie. Ab Welle 100 frei (nur dieser Run!).',
+    A:{name:'Void-Kraft', icon:'💪', costs:[400,850,1800],
+       lvDesc:['Schaden 50','Schaden 90','Schaden 160']},
+    B:{name:'Ereignishorizont', icon:'🌀', costs:[450,950,2000],
+       lvDesc:['Schneller (7s)','Noch schneller (5s)','Riesenhaft (3,5s) + mehr Reichweite']},
+    applyA:(t,l)=>{ t.dmg=[25,50,90,160][l]; },
+    applyB:(t,l)=>{ t.rate=[0.15,0.19,0.25,0.33][l]; if(l===3) t.range+=60; },
+  },
+};
+
+/* ================= Fisch-Typen ================= */
+const ETYPES = {
+  fish:   {name:'Grünkopf-Fisch',  r:11, color:'#7ec850', fin:'#4e9a34', speed:55,
+           hp:r=>1+(r-1)*1.05,  reward:1,  dmg:1},
+  goldfish:{name:'Goldfisch',      r:10, color:'#ffb347', fin:'#e07b1f', speed:100,
+           hp:r=>0.8+(r-1)*0.85, reward:1,  dmg:1, from:3},
+  puffer: {name:'Kugelfisch',      r:16, color:'#e8d44d', fin:'#b09a20', speed:36,
+           hp:r=>6+(r-1)*6,     reward:4,  dmg:3, from:6},
+  minnow: {name:'Elritzen-Schwarm',r:7,  color:'#9ad0ec', fin:'#5d94b8', speed:130,
+           hp:r=>0.7+(r-1)*0.5, reward:1,  dmg:1, from:10},
+  panzer: {name:'Panzerfisch',     r:13, color:'#6e8fa8', fin:'#41607a', speed:45,
+           armor:r=>Math.floor(r/10),
+           hp:r=>5+(r-1)*1.9,   reward:3,  dmg:2, from:12},
+  qualle: {name:'Quallenmine',     r:12, color:'#c48ae0', fin:'#9a5fc0', speed:40,
+           armor:r=>Math.floor(r/20),
+           hp:r=>8+(r-1)*4.5,    reward:4,  dmg:3, from:25},
+  schwert:{name:'Schwertfisch',    r:12, color:'#c0d7e8', fin:'#7fa3c0', speed:150,
+           hp:r=>2+(r-1)*1.0,   reward:2,  dmg:2, from:14},
+  shark:  {name:'Haifisch-Boss',   r:27, color:'#8a9bb0', fin:'#5d6f85', speed:30,
+           hp:r=>200*Math.pow(1.65,Math.floor(r/10)-1), reward:50, dmg:15, from:10, boss:true},
+};
+
+/* ================= Zustand ================= */
+let money, lives, round, best;
+let towers, enemies, projectiles, effects, floats;
+let spawnQueue, waveTime, waveActive, spawnAcc;
+let speed = 1, placing = null, selected = null, gameOver = false;
+let autoWave = localStorage.getItem('axoTdAuto')==='1'; // auto-continue waves (persisted)
+let autoNextIn = 0; // seconds until the next wave starts on its own
+let mouse = {x:-999, y:-999, inside:false};
+let time = 0;
+const deco = {
+  bubbles:Array.from({length:30},()=>({x:Math.random()*W,y:Math.random()*H,r:1.5+Math.random()*3.5,s:8+Math.random()*20,ph:Math.random()*7})),
+  weeds:Array.from({length:9},(_,i)=>({x:40+i*110+(i%3)*23, y:H-(i%2?8:30), h:40+((i*37)%50), ph:i})),
+  // Hintergrund-Quallen, die langsam aufsteigen (Parallaxe)
+  jellies:Array.from({length:3},(_,i)=>({x:130+i*320,y:120+i*160,r:11+i*3,s:4+i*2,ph:i*2.4,hue:i})),
+  // Kleine Fischschwärme als Silhouetten im Hintergrund
+  schools:[
+    {x:100,y:64,v:16,n:6,depth:0.5},
+    {x:620,y:575,v:-12,n:5,depth:0.7},
+  ],
+};
+/* D13 (Aufgabe 5): Kleine Meeresbewohner, die ueber den Meeresboden
+   krabbeln — dezent, nicht zu voll, aber belebt. Positionen liegen in
+   offenen Bodenflaechen ausserhalb der Bahn. */
+const CRITTERS=[
+  {kind:'crab',  x:150,y:H-16,ph:0.0,dir:1},
+  {kind:'crab',  x:520,y:H-12,ph:2.1,dir:-1},
+  {kind:'crab',  x:860,y:H-20,ph:4.2,dir:1},
+  {kind:'crab',  x:640,y:612,ph:3.0,dir:1},
+  {kind:'shrimp',x:120,y:240,ph:1.3,dir:1},
+  {kind:'shrimp',x:480,y:420,ph:3.7,dir:-1},
+  {kind:'shrimp',x:820,y:430,ph:0.8,dir:-1},
+  {kind:'turtle',x:745,y:H-52,ph:5.0,dir:1},
+];
+function drawCritters(){
+  const T=time;
+  for(const c of CRITTERS){
+    // Kriechen: kurze Bewegungsbuerste, dann Pause (Krabben laufen
+    // seitlich; Garnelen zucken; die Schildkroete gleitet slow)
+    const burst=Math.max(0,Math.sin(T*0.4+c.ph));
+    const speed=(c.kind==='turtle')?0.6:2.4;
+    const ox=Math.sin(T*speed+c.ph)*3.5*burst*c.dir;
+    const oy=Math.sin(T*1.7+c.ph)*1.2;
+    const x=c.x+ox, y=c.y+oy;
+    ctx.save(); ctx.translate(x,y);
+    if(c.kind==='crab'){
+      const legPh=Math.sin(T*6+c.ph)*1.5*burst;
+      ctx.strokeStyle='rgba(150,70,55,0.85)'; ctx.lineWidth=1.1; ctx.lineCap='round';
+      for(const s of [-1,1]) for(let i=0;i<3;i++){
+        ctx.beginPath(); ctx.moveTo(s*4,-1+i*2);
+        ctx.lineTo(s*8,-1+i*2+((i%2)?legPh:-legPh)); ctx.stroke();
+      }
+      ctx.fillStyle='rgba(190,90,65,0.9)';
+      ctx.beginPath(); ctx.ellipse(0,1,6,4.2,0,0,7); ctx.fill();
+      ctx.fillStyle='rgba(210,110,80,0.9)';
+      ctx.beginPath(); ctx.ellipse(0,0.4,4.6,3,0,0,7); ctx.fill();
+      ctx.fillStyle='rgba(190,90,65,0.9)';
+      ctx.beginPath(); ctx.ellipse(-5,-4,2.2,1.6,-0.5,0,7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(5,-4,2.2,1.6,0.5,0,7); ctx.fill();
+      ctx.fillStyle='rgba(20,20,30,0.9)';
+      ctx.beginPath(); ctx.arc(-1.6,-2.4,0.7,0,7); ctx.fill();
+      ctx.beginPath(); ctx.arc(1.6,-2.4,0.7,0,7); ctx.fill();
+    } else if(c.kind==='shrimp'){
+      // Garnele mit echter Anatomie: Gehbeine, segmentiertes gebogenes
+      // Abdomen, Schwanzfächer, Rostrum, Antennen, dunkles Auge
+      ctx.rotate(Math.sin(T*1.2+c.ph)*0.12);
+      ctx.scale(1.5,1.5);
+      ctx.strokeStyle='rgba(225,150,125,0.8)'; ctx.lineWidth=0.7;
+      const legWig=Math.sin(T*7+c.ph)*0.8;
+      for(let i=0;i<4;i++){
+        const lx=-1.5+i*1.8;
+        ctx.beginPath(); ctx.moveTo(lx,1.6);
+        ctx.lineTo(lx-0.8+((i%2)?legWig:-legWig),3.6); ctx.stroke();
+      }
+      ctx.fillStyle='rgba(240,160,132,0.9)';
+      ctx.beginPath(); ctx.ellipse(1.5,-0.3,4.6,2.1,0.25,0,7); ctx.fill();
+      for(let i=0;i<4;i++){
+        const sx=-1.2-i*1.7, sy=0.4+i*0.75, rr=2.0-i*0.32;
+        ctx.beginPath(); ctx.ellipse(sx,sy,rr+0.5,rr,0.5+i*0.12,0,7); ctx.fill();
+      }
+      ctx.fillStyle='rgba(240,160,132,0.75)';
+      ctx.beginPath();
+      ctx.moveTo(-6.8,3.2); ctx.lineTo(-9.4,2.0); ctx.lineTo(-9.0,4.6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='rgba(235,155,128,0.85)'; ctx.lineWidth=0.7;
+      ctx.beginPath(); ctx.moveTo(5.2,-1.2); ctx.lineTo(8.6,-2.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(5.0,-0.6); ctx.lineTo(9.0,-0.2);
+      ctx.moveTo(5.0,0.0); ctx.lineTo(8.4,1.2); ctx.stroke();
+      ctx.fillStyle='rgba(25,25,35,0.95)';
+      ctx.beginPath(); ctx.arc(4.2,-1.0,0.75,0,7); ctx.fill();
+    } else {
+      // Schildkroete: gruener Panzer mit dunklem Rand +Platten (gut
+      // lesbar), Kopf + langsame Flossen
+      const flap=Math.sin(T*1.8+c.ph)*0.3;
+      ctx.save(); ctx.rotate(flap*0.12); ctx.scale(1.9,1.9);
+      ctx.fillStyle='rgba(90,130,95,0.9)';
+      for(const s of [-1,1]){
+        ctx.save(); ctx.translate(s*6,-3); ctx.rotate(s*(0.5+flap));
+        ctx.beginPath(); ctx.ellipse(0,0,4.4,2,0,0,7); ctx.fill();
+        ctx.restore();
+        ctx.save(); ctx.translate(s*5.5,3.5); ctx.rotate(s*(0.3-flap));
+        ctx.beginPath(); ctx.ellipse(0,0,3.4,1.6,0,0,7); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle='rgba(105,145,105,0.95)';
+      ctx.beginPath(); ctx.ellipse(8.5,-1,3,2.2,0.2,0,7); ctx.fill();
+      const sg=ctx.createRadialGradient(-2,-2,1,0,0,9);
+      sg.addColorStop(0,'rgba(115,155,108,0.98)'); sg.addColorStop(1,'rgba(55,90,65,0.98)');
+      ctx.fillStyle=sg;
+      ctx.beginPath(); ctx.ellipse(0,0,8,6,0,0,7); ctx.fill();
+      // Panzer-Muster: dunkler Aussenrand + zentrale Platte + Speichen
+      ctx.strokeStyle='rgba(28,50,34,0.9)'; ctx.lineWidth=1.3;
+      ctx.beginPath(); ctx.ellipse(0,0,8,6,0,0,7); ctx.stroke();
+      ctx.strokeStyle='rgba(35,58,40,0.85)'; ctx.lineWidth=1.1;
+      ctx.beginPath(); ctx.ellipse(0,0,4.6,3.2,0,0,7); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-8,0); ctx.lineTo(-4.6,0); ctx.moveTo(4.6,0); ctx.lineTo(8,0);
+      ctx.moveTo(0,-6); ctx.lineTo(0,-3.2); ctx.moveTo(0,3.2); ctx.lineTo(0,6);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+function reset(){
+  money=650; lives=100; round=0;
+  best = +(localStorage.getItem('axoTdBest')||0);
+  towers=[]; enemies=[]; projectiles=[]; effects=[]; floats=[];
+  spawnQueue=[]; waveTime=0; waveActive=false; spawnAcc=0;
+  autoNextIn=0;
+  // D13 (Aufgabe 10): Bei JEDEM Neustart ist Auto AUS — das Spiel
+  // startet auch ohne platzierte Axos nicht mehr automatisch. Beim
+  // Fortsetzen eines Cloud-Stands bleibt die gespeicherte Einstellung
+  // erhalten (restoreState setzt autoWave zurueck).
+  autoWave=false;
+  try{ localStorage.setItem('axoTdAuto','0'); }catch(e){}
+  refreshAutoBtn();
+  placing=null; selected=null; gameOver=false;
+  document.getElementById('overlay').style.display='none';
+  updateHUD(); refreshCards(); closePanel();
+}
+function restart(){ reset(); }
+
+/* ================= Wellen ================= */
+/* Schwierigkeit: moderater Midgame-Druck (ab Welle 15), starkes Endspiel (ab Welle 75).
+   So wird es nach Level 10 spürbar harder, aber Level 100 bleibt mit gutem Build schaffbar. */
+function waveHpMul(r){ return 1 + Math.max(0,r-15)*0.04 + Math.max(0,r-45)*0.02 + Math.max(0,r-75)*0.03; }
+function waveSpdMul(r){ return 1 + Math.max(0,r-20)*0.005; }
+function genWave(r){
+  const groups=[];
+  const fishN = 5+Math.floor(r*1.5);
+  groups.push({type:'fish', count:fishN, gap:Math.max(0.35,1.15-r*0.02), delay:0.5});
+  if(r>=3) groups.push({type:'goldfish', count:3+Math.floor(r*0.8), gap:0.55, delay:3});
+  if(r>=6) groups.push({type:'puffer', count:1+Math.floor(r*0.3), gap:1.7, delay:5});
+  if(r>=10) groups.push({type:'minnow', count:10+r*2, gap:0.18, delay:7});
+  if(r>=12) groups.push({type:'panzer', count:1+Math.floor(r*0.4), gap:1.4, delay:4});
+  if(r>=14) groups.push({type:'schwert', count:3+Math.floor(r*0.6), gap:0.55, delay:6});
+  if(r>=25) groups.push({type:'qualle', count:1+Math.floor(r*0.25), gap:1.6, delay:5});
+  if(r%10===0) groups.push({type:'shark', count:1+Math.floor(r/25), gap:6, delay:9});
+  const out=[];
+  for(const g of groups) for(let i=0;i<g.count;i++) out.push({t:g.delay+i*g.gap, type:g.type});
+  out.sort((a,b)=>a.t-b.t);
+  return out;
+}
+function startWave(){
+  if(waveActive||gameOver) return;
+  autoNextIn=0; // a manual start cancels a pending auto-countdown
+  round++;
+  spawnQueue = genWave(round);
+  waveTime=0; waveActive=true; spawnAcc=0;
+  SFX.wave();
+  updateHUD(); refreshCards();
+  document.getElementById('startBtn').textContent='🌊 Welle '+round+' läuft…';
+  document.getElementById('startBtn').disabled=true;
+}
+function endWave(){
+  waveActive=false;
+  let bonus = 50 + round*10;
+  if(round%10===0) bonus += 100;
+  if(round%25===0) bonus += 150;
+  money += bonus;
+  SFX.coin();
+  floats.push({x:W/2,y:H/2-40,txt:'Welle geschafft! +'+bonus+' 🫧',t:2.4,big:true});
+  if(round>best){ best=round; localStorage.setItem('axoTdBest',best); submitScore(); }
+  if(round===100){
+    SFX.upgrade();
+    floats.push({x:W/2,y:H/2-90,txt:'🌑 NACHT-AXOLOTL FREIGESCHALTET! 🌑',t:5,big:true,color:'#c9b8ff'});
+  }
+  const b=document.getElementById('startBtn');
+  b.disabled=false; b.textContent='▶ Welle '+(round+1)+' starten'+((round+1)%10===0?' ⚠ BOSS':'');
+  if(autoWave && !gameOver) autoNextIn=0.9; // auto mode: short break, then the next wave starts on its own (scales with game speed)
+  updateHUD(); refreshCards();
+  saveGame(); // Zwischenstand sichern (Welle geschafft)
+}
+
+/* ================= Gegner ================= */
+function spawnEnemy(type){
+  const d=ETYPES[type];
+  // Bossskaliert zusätzlich exponenziell – kein Wellen-Multiplier extra
+  const hp=Math.round(d.hp(round)*(d.boss?1:waveHpMul(round)));
+  enemies.push({
+    type, def:d, x:PATH[0].x, y:PATH[0].y, wp:1, traveled:0,
+    hp, maxhp:hp, slowT:0, slowF:1, spdMul:waveSpdMul(round),
+    armor:d.armor?d.armor(round):0,
+    wob:Math.random()*7,
+  });
+}
+function updateEnemies(dt){
+  for(let i=enemies.length-1;i>=0;i--){
+    const e=enemies[i];
+    if(e.slowT>0){ e.slowT-=dt; if(e.slowT<=0) e.slowF=1; }
+    // Poison damage-over-time (applied in chunks so armor and kill handling stay sane)
+    if(e.poisonT>0){
+      e.poisonT-=dt;
+      e.poisonAcc=(e.poisonAcc||0)+(e.poisonDps||0)*dt;
+      if(e.poisonAcc>=1){ const c=Math.floor(e.poisonAcc); e.poisonAcc-=c; damageEnemy(e,c,null); }
+      if(e.poisonT<=0) e.poisonAcc=0;
+      if(e.dead) continue;
+    }
+    let move = e.def.speed*(e.spdMul||1)*e.slowF*dt;
+    e.wob+=dt*6;
+    while(move>0 && e.wp<PATH.length){
+      const tgt=PATH[e.wp];
+      const dx=tgt.x-e.x, dy=tgt.y-e.y, dist=Math.hypot(dx,dy);
+      if(dist<=move){ e.x=tgt.x; e.y=tgt.y; e.traveled+=dist; move-=dist; e.wp++; }
+      else { e.x+=dx/dist*move; e.y+=dy/dist*move; e.traveled+=move; move=0; }
+    }
+    if(e.wp>=PATH.length){ // durchgeschlüpft
+      enemies.splice(i,1);
+      lives -= e.def.dmg;
+      SFX.leak();
+      floats.push({x:W-90,y:PATH[PATH.length-2].y-24,txt:'-'+e.def.dmg+' ❤️',t:1.4,color:'#ff8d7e'});
+      if(lives<=0){ lives=0; doGameOver(); }
+      updateHUD();
+    }
+  }
+}
+function damageEnemy(e,dmg,src){
+  e.hp-=Math.max(1,dmg-e.armor);
+  if(e.hp<=0 && !e.dead){
+    e.dead=true;
+    const idx=enemies.indexOf(e);
+    if(idx>=0) enemies.splice(idx,1);
+    const rw=e.def.reward;
+    money+=rw;
+    floats.push({x:e.x,y:e.y-14,txt:'+'+rw,t:1,color:'#aef2b5'});
+    effects.push({kind:'pop',x:e.x,y:e.y,t:0.35,r:e.def.r+8,color:e.def.color});
+    SFX.pop();
+    updateHUD(); refreshCards();
+  }
+}
+
+/* ================= Türme ================= */
+function canPlace(x,y){
+  if(x<24||x>W-24||y<24||y>H-24) return false;
+  if(distPath(x,y)<44) return false;
+  for(const t of towers) if(Math.hypot(t.x-x,t.y-y)<46) return false;
+  return true;
+}
+function placeTower(key,x,y){
+  const d=TOWERS[key];
+  if(money<d.cost) return;
+  money-=d.cost;
+  const t={
+    type:key, def:d, x, y, range:d.range, rate:d.rate, dmg:d.dmg,
+    slow:d.slow?d.slow.slice():null, slowDur:d.slowDur||1.6, chains:d.chains||0, splash:d.splash||0,
+    beamWidth:d.beamWidth||0, poisonDps:d.poisonDps||0, poisonDur:d.poisonDur||1,
+    cool:0, aLvl:0, bLvl:0, spent:d.cost, angle:-Math.PI/2, angry:false,
+  };
+  towers.push(t);
+  SFX.place();
+  updateHUD(); refreshCards();
+}
+function updateTowers(dt){
+  for(const t of towers){
+    t.cool-=dt;
+    // Ziel: am weitesten gekommener Feind in Reichweite
+    let target=null, bestTr=-1;
+    for(const e of enemies){
+      if(e.hp<=0) continue;
+      if(Math.hypot(e.x-t.x,e.y-t.y)<=t.range+e.def.r && e.traveled>bestTr){ bestTr=e.traveled; target=e; }
+    }
+    // Grumpy face persists while ANY enemy is in range (not a per-shot flash)
+    t.angry=!!target;
+    if(!target) continue;
+    t.angle=Math.atan2(target.y-t.y,target.x-t.x);
+    if(t.cool<=0){
+      t.cool=1/t.rate;
+      fire(t,target);
+    }
+  }
+}
+function fire(t,target){
+  if(t.type==='nacht'){
+    // SCHWARZES LOCH: alle Gegner im Umkreis werden angesaugt + massiv beschädigt
+    effects.push({kind:'blackhole',x:t.x,y:t.y,t:0.9,r:t.range});
+    // .slice() weil damageEnemy tote Gegner aus dem Live-Array entfernt (sonst würde der Loop überspringen)
+    for(const e of enemies.slice()){
+      if(e.hp<=0) continue;
+      const dd=Math.hypot(e.x-t.x,e.y-t.y);
+      if(dd<=t.range+e.def.r){
+        // Ansaug-Effekt: Gegner werden Richtung Axolotl gezogen + stark verlangsamt
+        const pull=0.28*(1-dd/(t.range+40));
+        e.x+=(t.x-e.x)*pull; e.y+=(t.y-e.y)*pull;
+        // D13: Der Sog endet am Bahnrand — Fische werden nicht ausserhalb
+        // des Bahn-Korridors zurueckgelassen
+        const cl=clampToPath(e.x,e.y,26); e.x=cl.x; e.y=cl.y;
+        e.slowF=0.12; e.slowT=Math.max(e.slowT,1.5);
+        damageEnemy(e,t.dmg,t);
+      }
+    }
+    SFX.blackhole();
+    return;
+  }
+  if(t.type==='spark'){
+    // Sofortiger Kettenblitz
+    const pts=[{x:t.x,y:t.y}];
+    let cur=target, hits=new Set([target]);
+    const chainN=1+t.chains;
+    for(let c=0;c<chainN && cur;c++){
+      pts.push({x:cur.x,y:cur.y});
+      damageEnemy(cur,t.dmg,t);
+      let nx=null,nd=95;
+      for(const e of enemies){
+        if(hits.has(e)||e.hp<=0) continue;
+        const dd=Math.hypot(e.x-cur.x,e.y-cur.y);
+        if(dd<nd){ nd=dd; nx=e; }
+      }
+      if(nx){ hits.add(nx); cur=nx; } else cur=null;
+    }
+    effects.push({kind:'zap',pts,t:0.16});
+    SFX.zap();
+  } else if(t.type==='prisma'){
+    // Piercing beam: damages EVERY enemy along the line to the target
+    const ang=Math.atan2(target.y-t.y,target.x-t.x);
+    const dx=Math.cos(ang), dy=Math.sin(ang), bw=t.beamWidth||7;
+    for(const e of enemies.slice()){
+      if(e.hp<=0) continue;
+      const ex=e.x-t.x, ey=e.y-t.y;
+      const along=ex*dx+ey*dy;                 // distance along the beam
+      if(along<0||along>t.range+e.def.r) continue;
+      const perp=Math.abs(-ex*dy+ey*dx);       // perpendicular offset
+      if(perp<=bw+e.def.r) damageEnemy(e,t.dmg,t);
+    }
+    effects.push({kind:'beam',x:t.x,y:t.y,angle:ang,len:t.range,w:bw,t:0.22,dur:0.22});
+    SFX.beam();
+  } else {
+    SFX.shoot(t.type);
+    projectiles.push({
+      x:t.x, y:t.y, target, speed:t.def.pspeed||380, dmg:t.dmg,
+      kind:t.type, slow:t.slow?{f:Math.min.apply(null,t.slow),dur:t.slowDur}:null,
+      splash:t.splash, color:t.def.proj,
+      poison:t.poisonDps?{dps:t.poisonDps,dur:t.poisonDur}:null,
+    });
+  }
+}
+function updateProjectiles(dt){
+  for(let i=projectiles.length-1;i>=0;i--){
+    const p=projectiles[i];
+    const tgt=p.target;
+    const tx=tgt && !tgt.dead ? tgt.x : p.lastX ?? (p.lastX=tgt?tgt.x:p.x);
+    const ty=tgt && !tgt.dead ? tgt.y : p.lastY ?? (p.lastY=tgt?tgt.y:p.y);
+    const dx=tx-p.x, dy=ty-p.y, dist=Math.hypot(dx,dy);
+    const step=p.speed*dt;
+    if(dist<=step+((tgt&&!tgt.dead)?tgt.def.r:6)){
+      // Treffer
+      if(tgt && !tgt.dead){
+        if(p.splash){
+          effects.push({kind:'boom',x:tgt.x,y:tgt.y,t:0.3,r:p.splash});
+          for(const e of enemies.slice()) if(Math.hypot(e.x-tgt.x,e.y-tgt.y)<=p.splash+e.def.r) damageEnemy(e,p.dmg,p);
+        } else {
+          if(p.slow){ tgt.slowF=p.slow.f; tgt.slowT=Math.max(tgt.slowT,p.slow.dur); }
+          if(p.poison){ tgt.poisonT=Math.max(tgt.poisonT||0,p.poison.dur); tgt.poisonDps=p.poison.dps; tgt.poisonAcc=tgt.poisonAcc||0; }
+          damageEnemy(tgt,p.dmg,p);
+        }
+      } else if(p.splash){
+        effects.push({kind:'boom',x:tx,y:ty,t:0.3,r:p.splash*0.7});
+        for(const e of enemies.slice()) if(Math.hypot(e.x-tx,e.y-ty)<=p.splash+e.def.r) damageEnemy(e,p.dmg,p);
+      }
+      projectiles.splice(i,1);
+      continue;
+    }
+    p.x+=dx/dist*step; p.y+=dy/dist*step;
+  }
+}
+
+/* ================= Spielende ================= */
+function doGameOver(){
+  gameOver=true; waveActive=false;
+  SFX.over();
+  const ov=document.getElementById('overlay');
+  document.getElementById('ovTitle').textContent='💀 Das Riff ist gefallen!';
+  document.getElementById('ovText').textContent='Die Fische haben dich bei Welle '+round+' übermannt. Rekord: Welle '+best+'. Du warst fast ein echter Axolotl-Hüter!';
+  ov.style.display='flex';
+  submitScore();
+  clearSave(); // Run ist zu Ende — naechster Lauf fahrt frisch
+}
+
+/* ================= Highscore-System (global) ================= */
+const HS_API='/api/scores';
+function getPlayerName(){ return localStorage.getItem('axoTdName')||''; }
+function submitScore(){
+  const name=getPlayerName();
+  if(!name||!best) return;
+  try{
+    fetch(HS_API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name,level:best})}).catch(function(){});
+  }catch(e){}
+}
+let nameOnOk=null;
+function askName(onOk,optional){
+  nameOnOk=onOk||null;
+  const m=document.getElementById('nameModal'), inp=document.getElementById('nameInput');
+  inp.value=getPlayerName();
+  document.getElementById('nameSkip').style.display=optional?'block':'none';
+  m.style.display='flex';
+  setTimeout(function(){ inp.focus(); },60);
+}
+function closeNameModal(){ document.getElementById('nameModal').style.display='none'; }
+document.getElementById('nameOk').onclick=function(){
+  const v=document.getElementById('nameInput').value.trim().slice(0,24);
+  if(!v){ document.getElementById('nameInput').focus(); return; }
+  const prev=getPlayerName();
+  localStorage.setItem('axoTdName',v);
+  closeNameModal();
+  if(prev&&prev!==v&&round>0&&!gameOver) saveGame(); // Stand folgt unter dem neuen Namen
+  loadSave();                                        // unter diesem Namen koennte ein Cloud-Stand liegen
+  const f=nameOnOk; nameOnOk=null;
+  if(f) f();
+};
+document.getElementById('nameInput').addEventListener('keydown',function(ev){
+  if(ev.key==='Enter') document.getElementById('nameOk').click();
+});
+document.getElementById('nameSkip').onclick=function(){ closeNameModal(); const f=nameOnOk; nameOnOk=null; if(f)f(); };
+
+/* ================= Spielstand speichern (Cloud, pro Name) =================
+   Der Stand laeuft unter dem Spielernamen in der Cloud (/api/save, KV) plus
+   lokalem Mirror fuer offline. Gespeichert wird bei wellenende, nach
+   Upgrades/Kaeufen/Verkaeufen und beim Verlassen der Seite. Beim oeffnen
+   wird der neuere Stand (Cloud vs. Mirror) wiederhergestellt. */
+const SAVE_API='/api/save';
+function serializeState(){
+  // nextRound = die Welle, die beim naechsten Mal gespielt wird:
+  // mitten in der Welle -> diese Welle nochmal; dazwischen -> naechste
+  return {
+    v:1, nextRound: waveActive? round : round+1,
+    money, lives, autoWave, speed,
+    towers:towers.map(t=>({type:t.type,x:Math.round(t.x),y:Math.round(t.y),aLvl:t.aLvl,bLvl:t.bLvl,spent:t.spent})),
+  };
+}
+function saveGame(force){
+  const name=getPlayerName();
+  if(!name||gameOver) return;
+  const st=serializeState(), ts=Date.now();
+  try{ localStorage.setItem('axoTdSaveLocal',JSON.stringify({name,ts,state:st})); }catch(e){}
+  const body=JSON.stringify({name,state:st,ts});
+  try{
+    if(force&&navigator.sendBeacon) navigator.sendBeacon(SAVE_API,new Blob([body],{type:'application/json'}));
+    else fetch(SAVE_API,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(function(){});
+  }catch(e){}
+}
+function clearSave(){
+  const name=getPlayerName();
+  try{ localStorage.removeItem('axoTdSaveLocal'); }catch(e){}
+  if(!name) return;
+  try{ fetch(SAVE_API,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,state:null,ts:Date.now()}),keepalive:true}).catch(function(){}); }catch(e){}
+}
+function restoreState(st){
+  round=Math.max(0,(st.nextRound|0)-1);
+  money=st.money|0; lives=st.lives|0;
+  best=+(localStorage.getItem('axoTdBest')||0);
+  towers=[]; enemies=[]; projectiles=[]; effects=[]; floats=[];
+  spawnQueue=[]; waveTime=0; waveActive=false; spawnAcc=0; autoNextIn=0;
+  placing=null; selected=null; gameOver=false;
+  speed=(st.speed===2||st.speed===3)?st.speed:1;
+  speedBtn.textContent='▶ '+speed+'x'; speedBtn.classList.toggle('fast',speed>1);
+  autoWave=!!st.autoWave;
+  localStorage.setItem('axoTdAuto',autoWave?'1':'0');
+  refreshAutoBtn();
+  for(const s of (st.towers||[])){
+    const d=TOWERS[s.type]; if(!d) continue;
+    const t={type:s.type,def:d,x:s.x,y:s.y,range:d.range,rate:d.rate,dmg:d.dmg,
+      slow:d.slow?d.slow.slice():null,slowDur:d.slowDur||1.6,chains:d.chains||0,splash:d.splash||0,
+      beamWidth:d.beamWidth||0,poisonDps:d.poisonDps||0,poisonDur:d.poisonDur||1,
+      cool:0,aLvl:0,bLvl:0,spent:(s.spent!=null?s.spent:d.cost),angle:-Math.PI/2,angry:false};
+    for(let i=1;i<=Math.min(3,s.aLvl|0);i++) d.applyA(t,i);
+    for(let i=1;i<=Math.min(3,s.bLvl|0);i++) d.applyB(t,i);
+    t.aLvl=Math.min(3,s.aLvl|0); t.bLvl=Math.min(3,s.bLvl|0);
+    towers.push(t);
+  }
+  const b=document.getElementById('startBtn');
+  b.disabled=false; b.textContent='▶ Welle '+(round+1)+' starten'+((round+1)%10===0?' ⚠ BOSS':'');
+  updateHUD(); refreshCards(); closePanel();
+  floats.push({x:W/2,y:H/2-70,txt:'💾 Willkommen zurück — Welle '+(round+1)+' steht bereit!',t:4,big:true,color:'#7de0ff'});
+  if(autoWave) autoNextIn=2.5; // Auto-Laeufe laufen nach kurzer Atempause selbst weiter
+}
+function loadSave(){
+  const name=getPlayerName();
+  if(!name) return;
+  let local=null;
+  try{ local=JSON.parse(localStorage.getItem('axoTdSaveLocal')||'null'); }catch(e){}
+  if(local&&local.name!==name) local=null;
+  const fresh=()=>(!waveActive&&round===0&&towers.length===0); // Spieler hat noch nicht angefangen
+  const apply=(rec)=>{
+    if(!rec||!rec.state||rec.state.v!==1||!((rec.state.nextRound|0)>0)) return false;
+    if(!fresh()) return false;
+    restoreState(rec.state);
+    return true;
+  };
+  fetch(SAVE_API+'?name='+encodeURIComponent(name)).then(r=>r.json()).then(res=>{
+    const cloud=(res&&res.ok&&res.state)?res:null;
+    if(cloud&&(!local||(cloud.ts||0)>=(local.ts||0))){
+      try{ localStorage.setItem('axoTdSaveLocal',JSON.stringify({name,ts:cloud.ts,state:cloud.state})); }catch(e){}
+      apply(cloud);
+    } else if(local&&apply(local)){
+      saveGame(); // offline gefunden -> zurueck in die Cloud synchronisieren
+    }
+  }).catch(function(){
+    if(local) apply(local);
+  });
+}
+window.addEventListener('pagehide',function(){ saveGame(true); });
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') saveGame(true); });
+
+function renderBoard(rows){
+  const list=document.getElementById('boardList');
+  if(!rows||!rows.length){ list.innerHTML='<div class="bload">Noch keine Einträge – sei der Erste! 🐠</div>'; return; }
+  const medals=['🥇','🥈','🥉'];
+  const me=getPlayerName().toLowerCase();
+  list.innerHTML=rows.map(function(r,i){
+    const rank=i<3?medals[i]:('#'+(i+1));
+    const cls=(String(r.name).toLowerCase()===me)?' me':'';
+    return '<div class="brow'+cls+'"><span class="brank">'+rank+'</span><span class="bname"></span><span class="blvl">🌊 Welle '+r.level+'</span></div>';
+  }).join('');
+  // Namen per textContent einsetzen (XSS-sicher)
+  const names=list.querySelectorAll('.bname');
+  rows.forEach(function(r,i){ if(names[i]) names[i].textContent=r.name; });
+}
+function openBoard(){
+  document.getElementById('boardModal').style.display='flex';
+  const list=document.getElementById('boardList');
+  list.innerHTML='<div class="bload">Lade Bestenliste…</div>';
+  fetch(HS_API).then(function(r){ return r.json(); }).then(function(rows){
+    renderBoard(rows);
+  }).catch(function(){
+    list.innerHTML='<div class="bload">Bestenliste gerade nicht erreichbar. 🌊<br>Versuch es gleich noch einmal!</div>';
+  });
+}
+document.getElementById('boardBtn').onclick=openBoard;
+document.getElementById('boardClose').onclick=function(){ document.getElementById('boardModal').style.display='none'; };
+document.getElementById('infoBtn').onclick=function(){ document.getElementById('infoModal').style.display='flex'; };
+document.getElementById('infoClose').onclick=function(){ document.getElementById('infoModal').style.display='none'; };
+// Neu starten: einmal klicken = arms, zweiter Klick innerhalb 2,5 s = wirklich
+let newRunArm=0;
+document.getElementById('newRunBtn').onclick=function(){
+  const now=Date.now();
+  if(now-newRunArm<2500){
+    newRunArm=0; this.textContent='🔄';
+    clearSave(); reset();
+    floats.push({x:W/2,y:H/2-70,txt:'🔄 Neues Spiel angefangen — viel Erfolg!',t:2.5,big:true});
+  } else {
+    newRunArm=now; this.textContent='❓';
+    setTimeout(function(){ if(Date.now()-newRunArm>=2400) document.getElementById('newRunBtn').textContent='🔄'; },2600);
+  }
+};
+document.getElementById('boardRename').onclick=function(){
+  document.getElementById('boardModal').style.display='none';
+  askName(null,true);
+};
+
+/* ================= Sound & Musik (WebAudio) ================= */
+let AC=null, sfxOn=true;
+function ac(){
+  if(!AC){
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    startMusic();
+  }
+  if(AC.state==='suspended') AC.resume();
+  return AC;
+}
+function tone(freq,dur,type,vol,slideTo){
+  if(!sfxOn||!AC) return;
+  const t=AC.currentTime;
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+  g.gain.setValueAtTime(vol||0.08,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function noiseSfx(dur,vol,freq){
+  if(!sfxOn||!AC) return;
+  const t=AC.currentTime;
+  const len=Math.max(1,Math.floor(AC.sampleRate*dur));
+  const buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AC.createBufferSource(); src.buffer=buf;
+  const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||800;
+  const g=AC.createGain(); g.gain.value=vol||0.1;
+  src.connect(f); f.connect(g); g.connect(AC.destination);
+  src.start(t);
+}
+let lastShotSfx=0, popTimes=[];
+const SFX={
+  shoot(kind){
+    const now=performance.now(); if(now-lastShotSfx<70) return; lastShotSfx=now;
+    if(kind==='ice'){ tone(1150,0.08,'triangle',0.045,850); noiseSfx(0.05,0.022,4200); }   // crystalline shatter
+    else if(kind==='ink'){ tone(150,0.11,'sine',0.038,75); noiseSfx(0.06,0.018,300); }     // soft, quiet gloop
+    else if(kind==='gift'){ tone(520,0.12,'sine',0.045,170); noiseSfx(0.07,0.02,1200); }   // fizzy poison hiss
+    else if(kind==='bubble'){ tone(340,0.09,'sine',0.05,760); }                            // rising bubble bloop
+    else tone(650,0.07,'sine',0.05,320);
+  },
+  beam(){ tone(700,0.16,'sawtooth',0.04,1600); tone(1400,0.12,'sine',0.024,2200); noiseSfx(0.08,0.028,3000); },
+  zap(){ noiseSfx(0.09,0.07,2800); tone(1600,0.09,'sawtooth',0.035,250); setTimeout(()=>noiseSfx(0.05,0.04,3600),40); },
+  blackhole(){ tone(120,0.6,'sine',0.1,35); tone(60,0.7,'triangle',0.08,30); setTimeout(()=>noiseSfx(0.35,0.05,250),120); },
+  pop(){
+    // Voice-Limiter: bei Splash-Mehrfach-Treffern wird jeder weitere
+    // Kill-Ton leiser — die Lautstaerke skaliert mit der Treffer-Menge.
+    const now=performance.now();
+    popTimes=popTimes.filter(p=>now-p<130);
+    const k=1/(1+popTimes.length*0.85);
+    popTimes.push(now);
+    noiseSfx(0.08,0.06*k,900); tone(420,0.09,'sine',0.05*k,90);
+  },
+  place(){ tone(220,0.12,'sine',0.09,90); },
+  sell(){ tone(500,0.08,'triangle',0.06,700); setTimeout(()=>tone(700,0.1,'triangle',0.05,900),80); },
+  upgrade(){ tone(520,0.09,'triangle',0.06); setTimeout(()=>tone(660,0.09,'triangle',0.06),90); setTimeout(()=>tone(880,0.12,'triangle',0.06),180); },
+  leak(){ tone(140,0.25,'square',0.06,70); },
+  wave(){ tone(330,0.15,'triangle',0.07); setTimeout(()=>tone(440,0.2,'triangle',0.07),160); },
+  coin(){ tone(880,0.09,'sine',0.06); setTimeout(()=>tone(1320,0.14,'sine',0.05),90); },
+  over(){ [440,349,293,220].forEach((f,i)=>setTimeout(()=>tone(f,0.3,'triangle',0.08),i*220)); },
+};
+/* Unterwasser-Ambient statt Musik (D13, Aufgabe 6): keine Melodie,
+   keine Pads, kein Bass — nur Geraeusche, wie sie unter Wasser
+   vorkommen: aufsteigendes Blubbern, ferne Klick-Laute von
+   Meeresbewohnern, sanftes Stromraeuschen und gelegentliche
+   WAL-Stoehner. Zufaellige Abstaende, leise Pegel. */
+let ambTimer=null;
+function bubbleSfx(){
+  // Blubbel-Gruppe: 2-5 kleine Aufstiegs-Bloopse (Pitch steigt = Blase)
+  const n=2+Math.floor(Math.random()*4);
+  const base=280+Math.random()*240;
+  for(let i=0;i<n;i++){
+    const t=AC.currentTime+0.05+i*(0.07+Math.random()*0.09);
+    const f=base*(1+i*0.22);
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(f*0.7,t);
+    o.frequency.exponentialRampToValueAtTime(f*1.5,t+0.09);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(0.026,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t+0.14);
+  }
+}
+function clickSfx(){
+  // Ferne Klick-Laute von Meeresbewohnern: 2-4 kurze Bandpass-Klicks
+  const n=2+Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++){
+    const t=AC.currentTime+0.05+i*(0.09+Math.random()*0.12);
+    const len=Math.max(1,Math.floor(AC.sampleRate*0.03));
+    const buf=AC.createBuffer(1,len,AC.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let k=0;k<len;k++) d[k]=(Math.random()*2-1)*Math.pow(1-k/len,2);
+    const src=AC.createBufferSource(); src.buffer=buf;
+    const bp=AC.createBiquadFilter(); bp.type='bandpass';
+    bp.frequency.value=1800+Math.random()*2200; bp.Q.value=6;
+    const g=AC.createGain(); g.gain.value=0.02;
+    src.connect(bp); bp.connect(g); g.connect(AC.destination);
+    src.start(t);
+  }
+}
+function whaleMoan(){
+  // Ferner WAL-Stoehner: tiefer Ton mit langsamem An-/Ausblenden,
+  // leicht nach unten driftend
+  const t=AC.currentTime+0.1;
+  const f0=58+Math.random()*22;
+  const o=AC.createOscillator(), g=AC.createGain(), lp=AC.createBiquadFilter();
+  o.type='sine';
+  o.frequency.setValueAtTime(f0,t);
+  o.frequency.linearRampToValueAtTime(f0*0.82,t+2.2);
+  lp.type='lowpass'; lp.frequency.value=220;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(0.028,t+0.7);
+  g.gain.linearRampToValueAtTime(0.0001,t+2.6);
+  o.connect(lp); lp.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t+2.8);
+}
+function currentHush(){
+  // Sanftes Stromraeuschen: kurzer Tiefpass-Trausch mit weicher Huellkurve
+  const dur=1.6+Math.random()*1.2;
+  const len=Math.max(1,Math.floor(AC.sampleRate*dur));
+  const buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let k=0;k<len;k++) d[k]=(Math.random()*2-1)*Math.sin(Math.PI*k/len);
+  const src=AC.createBufferSource(); src.buffer=buf;
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=320;
+  const g=AC.createGain(); g.gain.value=0.02;
+  src.connect(lp); lp.connect(g); g.connect(AC.destination);
+  src.start(AC.currentTime+0.05);
+}
+function ambTick(){
+  if(!sfxOn||!AC||AC.state!=='running'){ ambTimer=setTimeout(ambTick,900); return; }
+  const r=Math.random();
+  if(r<0.46) bubbleSfx();
+  else if(r<0.68) clickSfx();
+  else if(r<0.86) currentHush();
+  else whaleMoan();
+  ambTimer=setTimeout(ambTick, 900+Math.random()*2200);
+}
+/* Name bleibt (Aufrufer in ac()) — startet jetzt den Unterwasser-Ambient */
+function startMusic(){ if(ambTimer) return; ambTimer=setTimeout(ambTick,600); }
+document.addEventListener('pointerdown',()=>{ try{ac();}catch(e){} },{once:true});
+
+/* ================= HUD & UI ================= */
+function updateHUD(){
+  document.getElementById('moneyVal').textContent=money;
+  document.getElementById('livesVal').textContent=lives;
+  document.getElementById('roundVal').textContent=round;
+  document.getElementById('bestVal').textContent=best;
+}
+// Unlocks are RUN-SCOPED: a tower unlocks when the CURRENT run reaches its
+// wave threshold and re-locks on restart (round resets to 0). Not best-based.
+function isLocked(key){ const u=TOWERS[key].unlock; return u!==undefined && round<u; }
+function buildCards(){
+  const wrap=document.getElementById('cards');
+  wrap.innerHTML='';
+  for(const key in TOWERS){
+    const d=TOWERS[key];
+    const el=document.createElement('div');
+    el.className='card'; el.dataset.key=key;
+    el.innerHTML='<div class="ico">'+d.ico+'</div><div class="nm">'+d.name+'</div><div class="cst">🫧 '+d.cost+'</div><div class="dsc">'+d.desc+'</div>';
+    el.onclick=()=>{
+      if(isLocked(key)) return;
+      if(money<d.cost) return;
+      placing = (placing===key)?null:key;
+      selected=null; closePanel(); refreshCards();
+    };
+    wrap.appendChild(el);
+  }
+}
+function refreshCards(){
+  document.querySelectorAll('.card').forEach(el=>{
+    const key=el.dataset.key, d=TOWERS[key];
+    const locked=isLocked(key);
+    el.classList.toggle('locked',locked);
+    el.classList.toggle('sel',!locked&&placing===key);
+    el.classList.toggle('poor',!locked&&money<d.cost);
+    el.querySelector('.ico').textContent = locked?'🔒':d.ico;
+    el.querySelector('.cst').textContent = locked?'🌊 Welle '+d.unlock:'🫧 '+d.cost;
+  });
+}
+
+/* Turm-Panel */
+const panel=document.getElementById('panel');
+function openPanel(t){
+  selected=t; placing=null; refreshCards();
+  renderPanel();
+}
+function closePanel(){ selected=null; panel.style.display='none'; }
+function renderPanel(){
+  if(!selected) { panel.style.display='none'; return; }
+  const t=selected, d=t.def;
+  const aCost=t.aLvl<3?d.A.costs[t.aLvl]:null;
+  const bCost=t.bLvl<3?d.B.costs[t.bLvl]:null;
+  const sellV=Math.floor(t.spent*0.7);
+  /* D13 (Aufgabe 8): MAX-Button — kauft ALLE offenen Upgrades (beide
+     Pfade bis Stufe 3) mit einem Klick, falls genuegend Perlen da sind. */
+  const maxACost=aCost!==null?d.A.costs.slice(t.aLvl).reduce((s,c)=>s+c,0):0;
+  const maxBCost=bCost!==null?d.B.costs.slice(t.bLvl).reduce((s,c)=>s+c,0):0;
+  const maxTotal=maxACost+maxBCost;
+  panel.innerHTML =
+    '<h3>'+d.ico+' '+d.name+'</h3>'+
+    '<div class="row">Schaden: <b>'+t.dmg+'</b> · Tempo: <b>'+t.rate.toFixed(1)+'/s</b> · Reichweite: <b>'+Math.round(t.range)+'</b></div>'+
+    (t.slow?'<div class="row">Verlangsamung: <b>'+Math.round((1-Math.min.apply(null,t.slow))*100)+'%</b></div>':'')+
+    (t.splash?'<div class="row">Flächenschaden-Radius: <b>'+t.splash+'</b></div>':'')+
+    (t.chains?'<div class="row">Kettenblitz: <b>'+t.chains+'</b> extra Ziele</div>':'')+
+    '<div class="upgRow">'+
+    '<div class="row">'+d.A.icon+' <b>'+d.A.name+'</b> <span class="lv">Stufe '+t.aLvl+'/3</span>'+
+      (aCost!==null?'<br><button class="buy" id="upA" '+(money<aCost?'disabled':'')+'>'+d.A.lvDesc[t.aLvl]+' – 🫧 '+aCost+'</button>': '<br><span style="color:#7de08a">Maximal!</span>')+
+    '</div>'+
+    '<div class="row">'+d.B.icon+' <b>'+d.B.name+'</b> <span class="lv">Stufe '+t.bLvl+'/3</span>'+
+      (bCost!==null?'<br><button class="buy" id="upB" '+(money<bCost?'disabled':'')+'>'+d.B.lvDesc[t.bLvl]+' – 🫧 '+bCost+'</button>': '<br><span style="color:#7de08a">Maximal!</span>')+
+    '</div>'+
+    '</div>'+
+    '<div class="actRow">'+
+    (maxTotal>0?'<button class="buy" id="maxBtn" title="Alle Upgrades auf Stufe 3" '+(money<maxTotal?'disabled':'')+'>⚡ MAX – 🫧 '+maxTotal+'</button>':'')+
+    '<button class="sell" id="sellBtn">🗑 Verkaufen (+🫧 '+sellV+')</button>'+
+    '<button class="close" id="closeBtn">Schließen</button>'+
+    '</div>';
+  panel.style.display='block';
+  const a=document.getElementById('upA'), b=document.getElementById('upB');
+  if(a) a.onclick=()=>{
+    const c=d.A.costs[t.aLvl]; if(money<c) return;
+    money-=c; t.spent+=c; t.aLvl++; d.applyA(t,t.aLvl);
+    SFX.upgrade();
+    updateHUD(); refreshCards(); renderPanel(); saveGame();
+  };
+  if(b) b.onclick=()=>{
+    const c=d.B.costs[t.bLvl]; if(money<c) return;
+    money-=c; t.spent+=c; t.bLvl++; d.applyB(t,t.bLvl);
+    SFX.upgrade();
+    updateHUD(); refreshCards(); renderPanel(); saveGame();
+  };
+  const mx=document.getElementById('maxBtn');
+  if(mx) mx.onclick=()=>{
+    // Alle offenen Stufen kaufen — so viele wie die Perlen reichen
+    let total=0, bought=0;
+    while(t.aLvl<3){ const c=d.A.costs[t.aLvl]; if(money<total+c) break; money-=c; t.spent+=c; t.aLvl++; d.applyA(t,t.aLvl); total+=c; bought++; }
+    while(t.bLvl<3){ const c=d.B.costs[t.bLvl]; if(money<total+c) break; money-=c; t.spent+=c; t.bLvl++; d.applyB(t,t.bLvl); total+=c; bought++; }
+    if(bought){ SFX.upgrade(); updateHUD(); refreshCards(); renderPanel(); saveGame(); }
+  };
+  document.getElementById('sellBtn').onclick=()=>{
+    SFX.sell();
+    money+=Math.floor(t.spent*0.7);
+    towers.splice(towers.indexOf(t),1);
+    closePanel(); updateHUD(); refreshCards(); saveGame();
+  };
+  document.getElementById('closeBtn').onclick=closePanel;
+}
+
+/* ================= Eingabe ================= */
+function canvasPos(ev){
+  const r=cv.getBoundingClientRect();
+  return {x:(ev.clientX-r.left)*(W/r.width), y:(ev.clientY-r.top)*(H/r.height)};
+}
+cv.addEventListener('mousemove',ev=>{ const p=canvasPos(ev); mouse.x=p.x; mouse.y=p.y; mouse.inside=true; });
+cv.addEventListener('mouseleave',()=>{ mouse.inside=false; });
+/* Touch: Vorschau folgt dem Finger, Loslassen platziert */
+cv.addEventListener('pointerdown',ev=>{
+  if(ev.pointerType==='mouse') return;
+  const p=canvasPos(ev); mouse.x=p.x; mouse.y=p.y; mouse.inside=true;
+});
+cv.addEventListener('pointermove',ev=>{
+  if(ev.pointerType==='mouse') return;
+  const p=canvasPos(ev); mouse.x=p.x; mouse.y=p.y; mouse.inside=true;
+});
+cv.addEventListener('pointerup',ev=>{
+  if(ev.pointerType==='mouse') return;
+  setTimeout(()=>{ mouse.inside=false; },60);
+});
+cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); placing=null; refreshCards(); });
+
+/* Tap-Logik — von Maus-Klick UND Touch geteilt */
+let touchStart=null, touchMoved=false, lastTouchTap=0;
+function handleTap(x,y){
+  if(gameOver) return;
+  if(placing){
+    if(canPlace(x,y) && money>=TOWERS[placing].cost){
+      placeTower(placing,x,y);
+      if(money<TOWERS[placing].cost){ placing=null; refreshCards(); }
+      return;
+    }
+    // Turm unter dem Finger angetippt? -> Platzieren beenden und Panel öffnen
+    for(const t of towers){
+      if(Math.hypot(t.x-x,t.y-y)<30){ placing=null; refreshCards(); openPanel(t); return; }
+    }
+    return;
+  }
+  // Turm anklicken?
+  for(const t of towers){
+    if(Math.hypot(t.x-x,t.y-y)<26){ openPanel(t); return; }
+  }
+  closePanel();
+}
+cv.addEventListener('click',ev=>{
+  if(Date.now()-lastTouchTap<600) return; // Touch hat schon reagiert
+  const p=canvasPos(ev); handleTap(p.x,p.y);
+});
+/* iOS/Touch: explizite Touch-Events — reagieren auch dann, wenn der
+   synthetische "click" sich (z. B. in der Datei-Vorschau) nicht auslöst. */
+cv.addEventListener('touchstart',ev=>{
+  const t=ev.touches[0]; const p=canvasPos(t);
+  touchStart=p; touchMoved=false;
+  mouse.x=p.x; mouse.y=p.y; mouse.inside=true;
+},{passive:true});
+cv.addEventListener('touchmove',ev=>{
+  const t=ev.touches[0]; const p=canvasPos(t);
+  if(touchStart && Math.hypot(p.x-touchStart.x,p.y-touchStart.y)>12) touchMoved=true;
+  mouse.x=p.x; mouse.y=p.y; mouse.inside=true;
+},{passive:true});
+cv.addEventListener('touchend',ev=>{
+  if(touchStart && !touchMoved){
+    handleTap(touchStart.x,touchStart.y);
+    lastTouchTap=Date.now();
+    setTimeout(()=>{ mouse.inside=false; },60);
+  }
+  touchStart=null;
+});
+window.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'){ placing=null; closePanel(); refreshCards(); }
+});
+document.getElementById('startBtn').onclick=function(){
+  if(!getPlayerName()){ askName(startWave,false); return; } // Name ist Pflicht
+  startWave();
+};
+document.getElementById('sndBtn').onclick=function(){
+  sfxOn=!sfxOn;
+  this.textContent=sfxOn?'🔊':'🔇';
+  if(sfxOn) try{ac();}catch(e){}
+};
+const speedBtn=document.getElementById('speedBtn');
+speedBtn.onclick=()=>{
+  speed = speed===1?2: speed===2?3:1;
+  speedBtn.textContent='▶ '+speed+'x';
+  speedBtn.classList.toggle('fast',speed>1);
+};
+/* Auto-wave toggle: keeps the game running without pressing the wave button. */
+const autoBtn=document.getElementById('autoBtn');
+function refreshAutoBtn(){
+  autoBtn.textContent='🤖 Auto: '+(autoWave?'An':'Aus');
+  autoBtn.classList.toggle('on',autoWave);
+}
+autoBtn.onclick=()=>{
+  autoWave=!autoWave;
+  localStorage.setItem('axoTdAuto',autoWave?'1':'0');
+  if(autoWave){
+    // Idle between waves: begin the countdown right away
+    if(!waveActive && !gameOver && round>0) autoNextIn=0.7;
+  } else {
+    autoNextIn=0;
+  }
+  refreshAutoBtn();
+};
+refreshAutoBtn();
+
+/* ================= Zeichnen ================= */
+function drawBackground(){
+  // Wasser-Verlauf
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0b628f'); g.addColorStop(0.5,'#084a72'); g.addColorStop(1,'#053654');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // Natürliche Sonnenstrahlen (God Rays): schmal, fast senkrecht, oben hell,
+  // nach unten weich ausfadend + leicht schwankend. Kein Scheinwerfer-Keil.
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  const rays=[
+    {x:170,w:24,tilt:0.10,ph:0.0},{x:330,w:16,tilt:-0.07,ph:1.7},
+    {x:520,w:28,tilt:0.06,ph:3.1},{x:690,w:18,tilt:-0.09,ph:4.4},
+    {x:850,w:22,tilt:0.08,ph:5.6},
+  ];
+  for(const r of rays){
+    const sway=Math.sin(time*0.22+r.ph)*13;
+    const topX=r.x+sway;
+    const depth=H*0.72;
+    const botX=topX+r.tilt*depth;
+    const a=0.045+0.02*Math.sin(time*0.5+r.ph);
+    const grad=ctx.createLinearGradient(topX,0,botX,depth);
+    grad.addColorStop(0,'rgba(198,238,255,'+(a*1.5).toFixed(3)+')');
+    grad.addColorStop(0.55,'rgba(178,228,255,'+(a*0.75).toFixed(3)+')');
+    grad.addColorStop(1,'rgba(165,222,255,0)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.moveTo(topX-r.w/2,0);
+    ctx.lineTo(topX+r.w/2,0);
+    ctx.lineTo(botX+r.w,depth);
+    ctx.lineTo(botX-r.w,depth);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // Ferne Korallen-Silhouetten (Tiefe)
+  ctx.fillStyle='rgba(6,42,66,0.75)';
+  const mounds=[[60,H,70,26],[300,H,90,20],[540,H,60,30],[820,H,110,24]];
+  for(const m of mounds){
+    ctx.beginPath(); ctx.ellipse(m[0],m[1],m[2],m[3],0,Math.PI,0); ctx.fill();
+  }
+  // Wippende Korallenfächer
+  ctx.save(); ctx.globalAlpha=0.5; ctx.lineCap='round';
+  for(let i=0;i<5;i++){
+    const cx=90+i*190, cy=H-4, sw=Math.sin(time*0.8+i)*4;
+    ctx.strokeStyle=i%2?'#b45a7a':'#7a5ab4'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.quadraticCurveTo(cx+sw,cy-16,cx+sw*2,cy-30);
+    ctx.moveTo(cx,cy); ctx.quadraticCurveTo(cx-6+sw,cy-12,cx-10+sw,cy-22);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // D13 (Aufgabe 5): Die alten Kausalken-Licht-/Schattenkreise auf dem
+  // Sand sind entfernt (Relikt der frueheren Lichtboegen) — stattdessen
+  // krabbeln kleine Meeresbewohner ueber den Boden (drawCritters).
+  // Fischschwärme im Hintergrund (Parallaxe)
+  for(const sc of deco.schools){
+    ctx.save(); ctx.globalAlpha=sc.depth*0.55; ctx.fillStyle='#0d3a5c';
+    for(let i=0;i<sc.n;i++){
+      const fx=sc.x-i*16+Math.sin(time*2+i)*3;
+      const fy=sc.y+Math.sin(time*1.6+i*1.8)*6+((i%3)-1)*9;
+      const dir=sc.v>=0?1:-1;
+      ctx.beginPath(); ctx.ellipse(fx,fy,6,2.6,0,0,7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(fx-dir*6,fy); ctx.lineTo(fx-dir*10,fy-3); ctx.lineTo(fx-dir*10,fy+3); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // Treibende Hintergrund-Quallen
+  for(const j of deco.jellies){
+    const pul=1+Math.sin(time*1.4+j.ph)*0.09;
+    ctx.save(); ctx.translate(j.x+Math.sin(time*0.5+j.ph)*14,j.y);
+    ctx.globalAlpha=0.3;
+    const cols=['#ff9ec4','#c79aff','#8fd8ff'];
+    const c=cols[j.hue%3];
+    ctx.fillStyle=c;
+    ctx.beginPath(); ctx.ellipse(0,0,j.r*pul,j.r*0.8*pul,0,Math.PI,0); ctx.fill();
+    ctx.strokeStyle=c; ctx.lineWidth=1.4;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(i*j.r*0.5,1);
+      ctx.quadraticCurveTo(i*j.r*0.5+Math.sin(time*2+i+j.ph)*5, j.r+8, i*j.r*0.5+Math.sin(time*2+i+j.ph+1)*7, j.r+16);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Sandboden-Andeutung
+  ctx.fillStyle='rgba(232,217,168,0.08)';
+  ctx.fillRect(0,H-26,W,26);
+  // Algen
+  for(const wd of deco.weeds){
+    ctx.strokeStyle='#2e8f5e'; ctx.lineWidth=5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(wd.x,wd.y+wd.h);
+    for(let s=0;s<=4;s++){
+      const yy=wd.y+wd.h - (wd.h/4)*s;
+      ctx.lineTo(wd.x+Math.sin(time*1.2+wd.ph+s)*7, yy);
+    }
+    ctx.stroke();
+  }
+  // D13 (Aufgabe 5): kleine Meeresbewohner krabbeln ueber den Boden
+  drawCritters();
+  // Aufsteigende Blasen (mit Schlingerkurs)
+  ctx.fillStyle='rgba(220,245,255,0.35)';
+  for(const b of deco.bubbles){
+    ctx.beginPath(); ctx.arc(b.x+Math.sin(time*1.5+b.ph)*5,b.y,b.r,0,7); ctx.fill();
+  }
+}
+/* Vorberechnete Sandkörner für die Fahrbahn (einmalig, positionstabil) */
+const PATH_SPECKLES=(function(){
+  const pts=[]; let seed=4242;
+  const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  for(let s=0;s<PATH.length-1;s++){
+    const a=PATH[s], b=PATH[s+1];
+    const L=Math.hypot(b.x-a.x,b.y-a.y);
+    const n=Math.floor(L/13);
+    const nx=-(b.y-a.y)/L, ny=(b.x-a.x)/L;
+    for(let i=0;i<n;i++){
+      const t=(i+rnd())/n;
+      const off=(rnd()-0.5)*36;
+      pts.push({x:a.x+(b.x-a.x)*t+nx*off, y:a.y+(b.y-a.y)*t+ny*off, r:0.7+rnd()*1.7});
+    }
+  }
+  return pts;
+})();
+function tracePath(){
+  ctx.beginPath(); ctx.moveTo(PATH[0].x,PATH[0].y);
+  for(let i=1;i<PATH.length;i++) ctx.lineTo(PATH[i].x,PATH[i].y);
+}
+/* D13 (Aufgabe 4): klemmt einen Punkt auf den Bahn-Korridor (max.
+   Abstand zur Pfad-Mittellinie = maxOff) — der Nacht-Sog darf Fische
+   nicht ueber den Bahnrand hinaus ziehen. */
+function clampToPath(x,y,maxOff){
+  maxOff=maxOff||26;
+  let bx=0,by=0,bd=1e9;
+  for(let s=0;s<PATH.length-1;s++){
+    const a=PATH[s], b=PATH[s+1];
+    const dx=b.x-a.x, dy=b.y-a.y;
+    const L2=dx*dx+dy*dy;
+    let t=((x-a.x)*dx+(y-a.y)*dy)/L2;
+    t=Math.max(0,Math.min(1,t));
+    const px=a.x+dx*t, py=a.y+dy*t;
+    const d=Math.hypot(x-px,y-py);
+    if(d<bd){ bd=d; bx=px; by=py; }
+  }
+  if(bd>maxOff){
+    const ux=(x-bx)/bd, uy=(y-by)/bd;
+    return {x:bx+ux*maxOff, y:by+uy*maxOff};
+  }
+  return {x:x, y:y};
+}
+function drawPath(){
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  // 1) Weicher Schatten unter der Fahrbahn
+  ctx.save(); ctx.translate(0,4);
+  ctx.strokeStyle='rgba(2,20,34,0.45)'; ctx.lineWidth=62; tracePath(); ctx.stroke();
+  ctx.restore();
+  // 2) Dunkler Rand
+  ctx.strokeStyle='#7c6c44'; ctx.lineWidth=56; tracePath(); ctx.stroke();
+  // 3) Sandbahn
+  ctx.strokeStyle='#e8d9a8'; ctx.lineWidth=46; tracePath(); ctx.stroke();
+  // 4) Hellere Mittelspur (Tiefe)
+  ctx.strokeStyle='rgba(246,236,203,0.55)'; ctx.lineWidth=26; tracePath(); ctx.stroke();
+  // 5) Sandkörner
+  ctx.fillStyle='rgba(148,126,78,0.55)';
+  for(const s of PATH_SPECKLES){ ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7); ctx.fill(); }
+  // 6) Animierte Strömung — zeigt die Fließrichtung der Fische
+  ctx.strokeStyle='rgba(255,255,255,0.30)'; ctx.lineWidth=2.5;
+  ctx.setLineDash([9,30]); ctx.lineDashOffset=-time*46;
+  tracePath(); ctx.stroke(); ctx.setLineDash([]);
+  // D13: Start-Felsen + Zielflagge kommen in den Vordergrund-Pass
+  // (drawForeground nach den Gegnern) — die Bahn selbst endet nackig
+}
+/* Start (D13, Aufgabe 2): ein FELSEN, der aus dem Bildschirmrand in die
+   Bahn ragt — die Fische schwimmen aus einer dunklen Hoehle im Felsen
+   heraus. Gezeichnet wird er NACH den Gegnern (drawForeground), damit
+   sie hinter dem Felsen hervorkommen. */
+function drawCaveStart(x,y){
+  ctx.save();
+  // EIN massiver, EINFARBIGER Felsen — eine Silhouette (alle Ellipsen in
+  // einem Pfad, ein Flat-Fill). Ein Gradient liess die Ueberlagerungen
+  // als separate Bloecke in verschiedenen Tönen erscheinen.
+  // Randverankert: Teile mit x<0 ragen aus dem Bildschirm.
+  ctx.fillStyle='#33536e';
+  ctx.beginPath();
+  ctx.ellipse(x-14,y-2,46,42,0,0,7);
+  ctx.ellipse(x-26,y+8,30,28,0,0,7);
+  ctx.ellipse(x-2,y-24,26,20,0,0,7);
+  ctx.ellipse(x-4,y+20,36,24,0,0,7);
+  ctx.fill();
+  // dezenter Lichteinfall von oben (eine weiche Ellipse)
+  ctx.fillStyle='rgba(165,210,245,0.13)';
+  ctx.beginPath(); ctx.ellipse(x-16,y-24,32,13,-0.12,0,7); ctx.fill();
+  // Sandsockel, der mit dem Felsenkern verschmilzt (breit, unter dem Kern)
+  ctx.fillStyle='#c9b47e';
+  ctx.beginPath(); ctx.ellipse(x-12,y+34,44,12,0,0,7); ctx.fill();
+  ctx.fillStyle='rgba(2,20,34,0.18)';
+  ctx.beginPath(); ctx.ellipse(x-12,y+37,44,9,0,0,7); ctx.fill();
+  // Hoehleneingang: dunkles Maul am RECHTEN Rand des Felsens, genau auf
+  // der Bahn — die Bahn muendet sichtbar in die Hoehle, die Fische
+  // kommen aus ihr heraus
+  ctx.fillStyle='#04141f';
+  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,0,7); ctx.fill();
+  // Innerer Rand (Tiefen-Suggestion): heller Bogen auf der Felsenseite
+  ctx.strokeStyle='rgba(130,180,220,0.35)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,Math.PI*0.42,Math.PI*1.58); ctx.stroke();
+  // Feiner Schein in der Hoehle
+  const gg=ctx.createRadialGradient(x+30,y,2,x+30,y,28);
+  gg.addColorStop(0,'rgba(30,80,120,0.35)'); gg.addColorStop(1,'rgba(4,20,31,0)');
+  ctx.fillStyle=gg;
+  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,0,7); ctx.fill();
+  // Aus der Hoehle aufsteigende Blasen
+  for(let i=0;i<4;i++){
+    const ph=(time*0.5+i*0.37)%1;
+    const bx=x+32+Math.sin((time+i*2)*2)*4;
+    const by=y-8-ph*56;
+    ctx.fillStyle='rgba(190,235,255,'+(0.5*(1-ph)).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(bx,by,2+ph*2.4,0,7); ctx.fill();
+  }
+  ctx.restore();
+}
+/* ================= Zielflagge + Vordergrund (D13, Aufgaben 2+3) =======
+   Das Korallenriff ist komplett entfernt: die Bahn endet wieder mit
+   einer normalen Zielflagge — Schachbrett-Ziellinie + zwei Wimpel.
+   Gezeichnet wird sie NACH den Gegnern (drawForeground), damit die
+   Fische bei der Ankunft unter der Flagge durchschwimmen koennen. */
+function drawGoalFlag(){
+  const E=PATH[PATH.length-1];
+  const gx=E.x-30, gy=E.y;              // Ziellinie knapp vor dem Bahnende
+  ctx.save();
+  // Schachbrett-Ziellinie ueber die gesamte Bahnbreite
+  const sq=7.5;
+  for(let i=-4;i<4;i++){
+    for(let k=0;k<2;k++){
+      ctx.fillStyle=((i+k)%2===0)?'rgba(240,246,250,0.92)':'rgba(30,44,58,0.92)';
+      ctx.fillRect(gx-7.5+k*sq, gy+i*sq, sq, sq);
+    }
+  }
+  // Zwei Maste mit wehenden Wimpeln ausserhalb der Bahn (oben + unten)
+  for(const s of [-1,1]){
+    const py=gy+s*34;
+    ctx.fillStyle='rgba(2,20,34,0.3)';
+    ctx.beginPath(); ctx.ellipse(gx,py+2,5,2.4,0,0,7); ctx.fill();
+    ctx.strokeStyle='#9db4c9'; ctx.lineWidth=3.6; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(gx,py); ctx.lineTo(gx,py+s*22); ctx.stroke();
+    ctx.fillStyle='#e8c86a';
+    ctx.beginPath(); ctx.arc(gx,py+s*22,2.2,0,7); ctx.fill();
+    const wv=Math.sin(time*2.4+s)*2.5;
+    ctx.fillStyle=s<0?'#ff7d9c':'#7de08a';
+    ctx.beginPath();
+    ctx.moveTo(gx,py+s*22);
+    ctx.lineTo(gx+13,py+s*26+wv);
+    ctx.lineTo(gx,py+s*30);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+/* Vordergrund-Deko — wird in der Hauptschleife NACH den Gegnern
+   gezeichnet (Start-Felsen + Zielflagge). */
+function drawForeground(){
+  drawCaveStart(26,140);
+  drawGoalFlag();
+}
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)+amt, g=((n>>8)&255)+amt, b=(n&255)+amt;
+  r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
+  return 'rgb('+r+','+g+','+b+')';
+}
+/* Authentic axolotl model (Ambystoma mexicanum) as the tower skin:
+   wide flat head with the signature mouth line, small bead eyes set at the
+   sides, three pairs of feathery external gills, chubby body with a light
+   belly, four short legs with toes and a finned tail. Every tower type maps
+   to a real axolotl morph via AXOLOTL_MORPHS (leucistic, golden, melanoid,
+   void variant). */
+const AXOLOTL_MORPHS={
+  bubble:{gillTip:'#ff8fb8',gillFil:'#ffc4da',belly:'rgba(255,255,255,0.62)',speckle:null},
+  ice:{gillTip:'#9fd8ff',gillFil:'#e2f4ff',belly:'rgba(240,250,255,0.66)',speckle:null},
+  spark:{gillTip:'#ffb14e',gillFil:'#ffd9a0',belly:'rgba(255,248,220,0.6)',speckle:'rgba(150,100,20,0.35)'},
+  ink:{gillTip:'#c9a6ff',gillFil:'#e2d2ff',belly:'rgba(226,214,245,0.4)',speckle:'rgba(35,20,65,0.45)'},
+  prisma:{gillTip:'#54f0dd',gillFil:'#b8fff4',belly:'rgba(215,255,250,0.55)',speckle:null},
+  nacht:{gillTip:'#8f7ad8',gillFil:'#b39dff',belly:'rgba(190,170,255,0.25)',speckle:'rgba(200,180,255,0.8)'},
+};
+function drawAxolotl(x,y,color,angle,scale,typeKey,phase,attack){
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  ctx.lineCap='round';
+  // Idle animation: gentle bobbing + gills swaying (like real swimming)
+  const t=time*2.2+(phase||0);
+  const bob=Math.sin(t)*1.1;
+  const isNacht=typeKey==='nacht';
+  const morph=AXOLOTL_MORPHS[typeKey]||AXOLOTL_MORPHS.bubble;
+
+  // ===== Tail: fin membrane with fin rays, aims at the target, wags =====
+  // Drawn BEFORE the pedestal so a downward tail hides behind the sand mound
+  // instead of sticking out over the upgrade badges below.
+  ctx.save(); ctx.rotate(angle+Math.sin(t*1.8)*0.12);
+  const tg=ctx.createLinearGradient(-6,0,-30,0);
+  tg.addColorStop(0,color); tg.addColorStop(1,shade(color,-34));
+  ctx.fillStyle=tg;
+  ctx.beginPath();
+  ctx.moveTo(-4,3);
+  ctx.quadraticCurveTo(-16,-9,-30,-5);  // dorsal fin ridge up to the tail tip
+  ctx.quadraticCurveTo(-26,0,-30,4);    // notch at the tail tip
+  ctx.quadraticCurveTo(-17,9,-4,7);     // belly side back to the body
+  ctx.closePath(); ctx.fill();
+  // Fin rays give the membrane its structure (real axolotl tail fin)
+  ctx.strokeStyle=isNacht?'rgba(179,157,255,0.7)':'rgba(255,255,255,0.5)';
+  ctx.lineWidth=0.9;
+  ctx.beginPath();
+  ctx.moveTo(-8,-2); ctx.lineTo(-26,-4);
+  ctx.moveTo(-8,2);  ctx.lineTo(-27,0);
+  ctx.moveTo(-8,5);  ctx.lineTo(-25,4);
+  ctx.stroke();
+  ctx.restore();
+
+  // ===== Pedestal: sand mound with a shell =====
+  ctx.fillStyle='rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(0,16,18,6.5,0,0,7); ctx.fill();
+  ctx.fillStyle='#d9c48f';
+  ctx.beginPath(); ctx.ellipse(0,15,16,6,0,0,7); ctx.fill();
+  ctx.fillStyle='#efe0b4';
+  ctx.beginPath(); ctx.ellipse(0,14,12.5,4.2,0,0,7); ctx.fill();
+  ctx.strokeStyle='#e8a5b8'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(-10,15,4,Math.PI,0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-10,15,2.4,Math.PI,0); ctx.stroke();
+
+  // ===== Body group (bobs while idle) =====
+  ctx.save(); ctx.translate(0,bob); ctx.rotate(Math.sin(t*0.8)*0.04);
+
+  // Hind legs: short, splayed outward, with toes
+  for(const s of [-1,1]){
+    ctx.save(); ctx.translate(s*8.5,12); ctx.rotate(s*0.45);
+    ctx.fillStyle=shade(color,-24);
+    ctx.beginPath(); ctx.ellipse(0,0,4.2,2.6,0,0,7); ctx.fill();
+    ctx.strokeStyle=shade(color,-40); ctx.lineWidth=0.9;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(s*3.6,i*1.5); ctx.lineTo(s*5.6,i*2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Round body with a light belly
+  ctx.fillStyle=shade(color,-14);
+  ctx.beginPath(); ctx.ellipse(0,6,11,8.8,0,0,7); ctx.fill();
+  ctx.fillStyle=morph.belly;
+  ctx.beginPath(); ctx.ellipse(0,8,6.8,5.2,0,0,7); ctx.fill();
+  if(morph.speckle){ // morph spots (golden/melanoid/void)
+    ctx.fillStyle=morph.speckle;
+    ctx.beginPath(); ctx.arc(-3,4,0.9,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(4,6,0.7,0,7); ctx.fill();
+  }
+  // Arms: smaller, angled forward, with toes
+  for(const s of [-1,1]){
+    ctx.save(); ctx.translate(s*10,3.5); ctx.rotate(s*0.65);
+    ctx.fillStyle=shade(color,-20);
+    ctx.beginPath(); ctx.ellipse(0,0,3.8,2.3,0,0,7); ctx.fill();
+    ctx.strokeStyle=shade(color,-36); ctx.lineWidth=0.8;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(s*3.2,i*1.4); ctx.lineTo(s*5,i*1.8); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ===== External gills: 3 pairs of feathery gills, swaying =====
+  for(const s of [-1,1]){
+    for(let i=0;i<3;i++){
+      const wig=Math.sin(t*2.4+i*1.3+s)*0.09;
+      const base=-Math.PI/2+s*(0.5+i*0.5)+wig; // fans out from behind the head
+      const bx=Math.cos(base)*9.5, by=-9+Math.sin(base)*5;
+      const tx=Math.cos(base)*21, ty=-11+Math.sin(base)*11.5;
+      const mx=(bx+tx)/2+s*1.5, my=(by+ty)/2-2;
+      // Gill stalk
+      ctx.strokeStyle=shade(color,-14); ctx.lineWidth=4;
+      ctx.beginPath(); ctx.moveTo(bx,by);
+      ctx.quadraticCurveTo(mx,my,tx,ty); ctx.stroke();
+      // Feathery filaments branching off the stalk
+      ctx.strokeStyle=morph.gillFil; ctx.lineWidth=1.3;
+      ctx.beginPath();
+      for(let f=0.3;f<0.95;f+=0.3){
+        const px=bx+(tx-bx)*f, py=by+(ty-by)*f;
+        ctx.moveTo(px,py); ctx.lineTo(px+s*3,py-2.8);
+      }
+      ctx.moveTo(mx,my-1); ctx.lineTo(tx,ty);
+      ctx.stroke();
+      // Glowing gill tip
+      ctx.fillStyle=morph.gillTip;
+      ctx.beginPath(); ctx.arc(tx,ty,1.6,0,7); ctx.fill();
+    }
+  }
+
+  // ===== Head: wide and flat - the real axolotl shape =====
+  const hg=ctx.createRadialGradient(-4.5,-12,2,0,-7,17);
+  hg.addColorStop(0,shade(color,isNacht?26:40)); hg.addColorStop(1,color);
+  ctx.fillStyle=hg;
+  ctx.beginPath(); ctx.ellipse(0,-7,15,10.8,0,0,7); ctx.fill();
+  // Sheen highlight on the head
+  ctx.fillStyle='rgba(255,255,255,0.16)';
+  ctx.beginPath(); ctx.ellipse(-5.5,-13,4.5,2,-0.5,0,7); ctx.fill();
+  if(morph.speckle){
+    ctx.fillStyle=morph.speckle;
+    ctx.beginPath(); ctx.arc(6.5,-12,0.8,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(-8,-4.5,0.7,0,7); ctx.fill();
+  }
+
+  // ===== Face =====
+  // Normal: a small "smiling" mouth line. While an enemy is in range (attack):
+  // slightly evil — slanted brows plus a type-specific mouth. Nothing
+  // diabolical, just a determined grumpy face.
+  const angry = !!attack;
+  // Small bead eyes set wide on the head (like the real animal)
+  if(isNacht){
+    ctx.fillStyle='#c9b8ff';
+    const eyeH=angry?1.0:2.3; // narrowed glowing slits while attacking
+    const eyeW=angry?2.4:1.9;
+    ctx.beginPath(); ctx.ellipse(-8.8,-9,eyeW,eyeH,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8.8,-9,eyeW,eyeH,0,0,7); ctx.fill();
+    if(!angry){
+      ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(-9.4,-10,0.8,0,7); ctx.fill();
+      ctx.beginPath(); ctx.arc(8.2,-10,0.8,0,7); ctx.fill();
+    }
+    ctx.strokeStyle='#c9b8ff'; ctx.lineWidth=1.3;
+    if(angry){
+      // Scowl: mouth corners low, center high (an inverted curve reads as
+      // a frown; a U-shape would still look like a smile) + slanted brows
+      ctx.beginPath(); ctx.moveTo(-5,0.8); ctx.quadraticCurveTo(0,-1.8,5,0.8); ctx.stroke();
+      ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.moveTo(-11.6,-13.4); ctx.lineTo(-6.6,-11.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11.6,-13.4); ctx.lineTo(6.6,-11.4); ctx.stroke();
+    } else {
+      // Glowing mouth line
+      ctx.beginPath(); ctx.moveTo(-4.5,-2.1); ctx.quadraticCurveTo(0,1.4,4.5,-2.1); ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle='#2b2320';
+    ctx.beginPath(); ctx.ellipse(-8.8,-9,1.9,2.4,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8.8,-9,1.9,2.4,0,0,7); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(-9.4,-10.1,0.85,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(8.2,-10.1,0.85,0,7); ctx.fill();
+    if(angry){
+      // Slanted angry brows (inner ends lower)
+      ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.3;
+      ctx.beginPath(); ctx.moveTo(-11.6,-13.4); ctx.lineTo(-6.6,-11.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11.6,-13.4); ctx.lineTo(6.6,-11.4); ctx.stroke();
+      // D13 (Aufgabe 7): EINHEITLICHER Angriffs-Mund fuer ALLE
+      // Projektil-Axolotls — ein geoeffnetes "O" (wie ein blasender
+      // Blasen-Pout). Der Nacht-Axolotl nimmt einen eigenen Look an
+      // (separater Zweig oben) und verschiessst keine Projektile.
+      ctx.fillStyle='#2b2320';
+      ctx.beginPath(); ctx.ellipse(0,-0.4,2.6,3.1,0,0,7); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.ellipse(-0.8,-1.3,0.8,1.1,-0.35,0,7); ctx.fill();
+    } else {
+      // The wide mouth line typical for axolotls (always "smiling")
+      ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.25;
+      ctx.beginPath(); ctx.moveTo(-4.5,-2.1); ctx.quadraticCurveTo(0,1.4,4.5,-2.1); ctx.stroke();
+    }
+    // Soft cheeks
+    ctx.fillStyle='rgba(255,110,150,0.3)';
+    ctx.beginPath(); ctx.ellipse(-11.5,-3,2.2,1.3,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(11.5,-3,2.2,1.3,0,0,7); ctx.fill();
+  }
+
+  // ===== Type accessory above the head =====
+  const ax=0, ay=-27;
+  if(typeKey==='bubble'){
+    ctx.strokeStyle='#bfe9ff'; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(ax,ay,3.4,0,7); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.8)';
+    ctx.beginPath(); ctx.arc(ax-1.2,ay-1.2,1,0,7); ctx.fill();
+  } else if(typeKey==='ice'){
+    ctx.strokeStyle='#dff6ff'; ctx.lineWidth=1.8;
+    for(let i=0;i<3;i++){
+      const a=i*Math.PI/3;
+      ctx.beginPath();
+      ctx.moveTo(ax-Math.cos(a)*4,ay-Math.sin(a)*4);
+      ctx.lineTo(ax+Math.cos(a)*4,ay+Math.sin(a)*4);
+      ctx.stroke();
+    }
+  } else if(typeKey==='spark'){
+    ctx.fillStyle='#ffe066'; ctx.strokeStyle='#c99b00'; ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(ax+2,ay-5); ctx.lineTo(ax-3,ay+1); ctx.lineTo(ax,ay+1);
+    ctx.lineTo(ax-2,ay+6); ctx.lineTo(ax+3,ay); ctx.lineTo(ax,ay); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  } else if(typeKey==='ink'){
+    ctx.fillStyle='#5c4a78';
+    ctx.beginPath(); ctx.arc(ax,ay+1,3,0,7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(ax,ay-5); ctx.lineTo(ax-2.4,ay); ctx.lineTo(ax+2.4,ay); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(ax-1,ay,0.9,0,7); ctx.fill();
+  } else if(typeKey==='nacht'){
+    // Mini-Schwarzes-Loch mit rotierendem Akkretionsring
+    ctx.fillStyle='#0a0614';
+    ctx.beginPath(); ctx.arc(ax,ay,3.6,0,7); ctx.fill();
+    ctx.strokeStyle='#b39dff'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.arc(ax,ay,4.6,time*2,time*2+4.6); ctx.stroke();
+  }
+  ctx.restore(); // body group
+  ctx.restore(); // global
+}
+/* Rounded-rectangle path helper (used by the upgrade badges). */
+function roundRectPath(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+/* Upgrade display: two three-cell pills below the axolotl — left pill gold
+   = ability path A, right pill cyan = ability path B. Filled cells glow,
+   empty cells keep a dim rim, so the current levels read at a glance
+   instead of the old tiny dots. Badges appear once a tower has any upgrade. */
+function drawUpgradePips(t){
+  if(t.aLvl+t.bLvl===0) return;
+  const pillW=28, pillH=9, gap=3, cellGap=8;
+  const x0=t.x-(pillW*2+gap)/2, y0=t.y+24;
+  ctx.save();
+  // Dark backing so the badges stay readable against sand and water
+  for(let k=0;k<2;k++){
+    const px=x0+k*(pillW+gap);
+    ctx.fillStyle='rgba(4,22,36,0.92)';
+    ctx.strokeStyle='rgba(130,200,240,0.55)';
+    ctx.lineWidth=1;
+    roundRectPath(px,y0,pillW,pillH,4.5);
+    ctx.fill(); ctx.stroke();
+  }
+  const fills=['#ffd75e','#7de0ff'];
+  const rims=['#8a6d1f','#2a6d85'];
+  const lvls=[t.aLvl,t.bLvl];
+  for(let k=0;k<2;k++){
+    for(let i=0;i<3;i++){
+      const cx=x0+k*(pillW+gap)+pillW/2+(i-1)*cellGap, cy=y0+pillH/2;
+      if(i<lvls[k]){
+        ctx.shadowColor=fills[k]; ctx.shadowBlur=7;
+        ctx.fillStyle=fills[k];
+        ctx.beginPath(); ctx.arc(cx,cy,3,0,7); ctx.fill();
+        ctx.shadowBlur=0;
+        ctx.fillStyle='rgba(255,255,255,0.9)';
+        ctx.beginPath(); ctx.arc(cx-0.9,cy-0.9,1,0,7); ctx.fill();
+      }else{
+        ctx.strokeStyle=rims[k]; ctx.lineWidth=1.2;
+        ctx.beginPath(); ctx.arc(cx,cy,2.4,0,7); ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+/* Underwater range indicator: a soft sonar field + a glowing ring + a ring
+   of slowly orbiting bubbles. Thematic replacement for the plain circle. */
+function drawRangeRing(x,y,range,col){
+  ctx.save();
+  // Soft sonar field (fades in towards the edge)
+  const gg=ctx.createRadialGradient(x,y,range*0.4,x,y,range);
+  gg.addColorStop(0,col+'00');
+  gg.addColorStop(1,col+'22');
+  ctx.fillStyle=gg;
+  ctx.beginPath(); ctx.arc(x,y,range,0,7); ctx.fill();
+  // Glowing main ring
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.shadowColor=col; ctx.shadowBlur=9;
+  ctx.beginPath(); ctx.arc(x,y,range,0,7); ctx.stroke();
+  ctx.shadowBlur=0;
+  // Orbiting bubble ring (rotating dashes read as little bubbles)
+  ctx.globalAlpha=0.85; ctx.lineCap='round';
+  ctx.setLineDash([1.6,9]); ctx.lineDashOffset=-time*16; ctx.lineWidth=2.6;
+  ctx.beginPath(); ctx.arc(x,y,Math.max(4,range-6),0,7); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+  ctx.restore();
+}
+function drawTower(t){
+  if(t===selected) drawRangeRing(t.x,t.y,t.range,'#78dcff');
+  drawAxolotl(t.x,t.y,t.def.color,t.angle,1.25,t.type,t.x*0.37+t.y*0.73,t.angry);
+  drawUpgradePips(t);
+}
+function drawEnemy(e){
+  const d=e.def;
+  let ang=0;
+  if(e.wp<PATH.length) ang=Math.atan2(PATH[e.wp].y-e.y,PATH[e.wp].x-e.x);
+  ctx.save(); ctx.translate(e.x,e.y+Math.sin(e.wob)*2); ctx.rotate(ang);
+  if(d.boss){
+    // Hai
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.ellipse(0,0,d.r+8,d.r*0.62,0,0,7); ctx.fill();
+    ctx.fillStyle=d.fin; // Flosse
+    ctx.beginPath(); ctx.moveTo(-4,-d.r*0.5); ctx.lineTo(4,-d.r*1.25); ctx.lineTo(12,-d.r*0.4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-d.r-4,0); ctx.lineTo(-d.r-18,-12); ctx.lineTo(-d.r-14,6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(d.r*0.55,-4,3.4,0,7); ctx.fill();
+    ctx.fillStyle='#111';
+    ctx.beginPath(); ctx.arc(d.r*0.6,-4,1.8,0,7); ctx.fill();
+    // Zähne
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(d.r*0.4,d.r*0.28);
+    for(let i=0;i<4;i++){ ctx.lineTo(d.r*0.45+i*5,d.r*0.1); ctx.lineTo(d.r*0.5+i*5,d.r*0.3); }
+    ctx.stroke();
+  } else if(e.type==='puffer'){
+    const puff = e.slowT>0?1:1+Math.sin(e.wob*2)*0.06;
+    ctx.fillStyle=d.fin;
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*d.r*0.8,Math.sin(a)*d.r*0.8);
+      ctx.lineTo(Math.cos(a)*d.r*1.35*puff,Math.sin(a)*d.r*1.35*puff);
+      ctx.lineTo(Math.cos(a+0.25)*d.r*0.8,Math.sin(a+0.25)*d.r*0.8);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.arc(0,0,d.r*puff,0,7); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(5,-4,3,0,7); ctx.fill();
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(6,-4,1.6,0,7); ctx.fill();
+  } else if(e.type==='panzer'){
+    // Panzerfisch mit Metallplatten
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.moveTo(-d.r*0.6,0); ctx.lineTo(-d.r*1.5,-d.r*0.7); ctx.lineTo(-d.r*1.5,d.r*0.7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.ellipse(0,0,d.r,d.r*0.66,0,0,7); ctx.fill();
+    ctx.strokeStyle='#33506a'; ctx.lineWidth=2.5;
+    for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.arc(i*6,0,d.r*0.62,-0.9,0.9); ctx.stroke(); }
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(d.r*0.5,-2,2.2,0,7); ctx.fill();
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(d.r*0.56,-2,1.2,0,7); ctx.fill();
+  } else if(e.type==='schwert'){
+    // Schwertfisch: lang, schmal, mit Schwert
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.moveTo(-d.r*0.5,0); ctx.lineTo(-d.r*1.3,-d.r*0.8); ctx.lineTo(-d.r*1.3,d.r*0.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.ellipse(0,0,d.r*1.1,d.r*0.45,0,0,7); ctx.fill();
+    ctx.strokeStyle=d.fin; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(d.r*0.9,0); ctx.lineTo(d.r*1.8,0); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(d.r*0.55,-1.5,2,0,7); ctx.fill();
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(d.r*0.6,-1.5,1.1,0,7); ctx.fill();
+  } else if(e.type==='qualle'){
+    // Quallenmine: halbdurchlässiger Schirm + wippende Tentakel (schwimmt aufrecht)
+    ctx.rotate(-ang);
+    const pulse=1+Math.sin(e.wob*1.5)*0.08;
+    ctx.globalAlpha=0.88;
+    const jg=ctx.createRadialGradient(0,-4,2,0,0,d.r+3);
+    jg.addColorStop(0,'#e9d4ff'); jg.addColorStop(1,d.color);
+    ctx.fillStyle=jg;
+    ctx.beginPath(); ctx.ellipse(0,-2,d.r*pulse,d.r*0.78*pulse,0,Math.PI,0); ctx.fill();
+    // Schirmrand
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.ellipse(0,-2,d.r*pulse,3.2,0,0,7); ctx.fill();
+    // Tentakel
+    ctx.strokeStyle=d.fin; ctx.lineWidth=1.6;
+    for(let i=-2;i<=2;i++){
+      ctx.beginPath();
+      ctx.moveTo(i*4,-1);
+      ctx.quadraticCurveTo(i*4+Math.sin(e.wob*2+i)*4,7,i*4+Math.sin(e.wob*2+i+1)*5,15);
+      ctx.stroke();
+    }
+    // Augenfleckchen
+    ctx.fillStyle='#3a2350';
+    ctx.beginPath(); ctx.arc(-3.5,-5,1.4,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(3.5,-5,1.4,0,7); ctx.fill();
+    ctx.globalAlpha=1;
+  } else {
+    // normaler Fisch
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.moveTo(-d.r*0.6,0); ctx.lineTo(-d.r*1.5,-d.r*0.7); ctx.lineTo(-d.r*1.5,d.r*0.7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=d.color;
+    ctx.beginPath(); ctx.ellipse(0,0,d.r,d.r*0.62,0,0,7); ctx.fill();
+    ctx.fillStyle=d.fin;
+    ctx.beginPath(); ctx.moveTo(-2,-d.r*0.55); ctx.lineTo(4,-d.r*1.05); ctx.lineTo(8,-d.r*0.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(d.r*0.45,-2,2.4,0,7); ctx.fill();
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(d.r*0.52,-2,1.3,0,7); ctx.fill();
+  }
+  ctx.restore();
+  // Slow-Effekt
+  if(e.slowT>0){
+    ctx.strokeStyle='rgba(160,230,255,0.8)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(e.x,e.y,d.r+5,0,7); ctx.stroke();
+  }
+  // Gift-Effekt: grüner Ring + aufsteigende Giftbläschen
+  if(e.poisonT>0){
+    ctx.strokeStyle='rgba(140,230,90,0.85)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(e.x,e.y,d.r+4,0,7); ctx.stroke();
+    const pb=(time*1.4+e.wob)%1;
+    ctx.fillStyle='rgba(165,240,110,'+(0.6*(1-pb)).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(e.x+Math.sin(e.wob*2)*3, e.y-d.r-2-pb*8, 1.6,0,7); ctx.fill();
+  }
+  // HP-Balken
+  if(e.hp<e.maxhp){
+    const w=Math.max(22,d.r*2), hpr=Math.max(0,e.hp/e.maxhp);
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.fillRect(e.x-w/2,e.y-d.r-12,w,4);
+    ctx.fillStyle=hpr>0.5?'#6fe07a':hpr>0.25?'#ffd75e':'#ff7d6e';
+    ctx.fillRect(e.x-w/2,e.y-d.r-12,w*hpr,4);
+  }
+}
+function drawProjectiles(){
+  for(const p of projectiles){
+    ctx.fillStyle=p.color;
+    if(p.kind==='ink'){
+      ctx.beginPath(); ctx.arc(p.x,p.y,5,0,7); ctx.fill();
+      // Weisser Rand (kraeftig): der lila Tintenfleck muss vom dunklen
+      // Hintergrund abstechen + Glanzpunkt = nasser Tintentropfen
+      ctx.strokeStyle='rgba(255,255,255,0.95)'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.arc(p.x-1.6,p.y-1.8,1.3,0,7); ctx.fill();
+      ctx.fillStyle='rgba(90,70,120,0.5)';
+      ctx.beginPath(); ctx.arc(p.x-4,p.y+2,3,0,7); ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1.2; ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.kind==='ice'?4:3.2,0,7); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.6)';
+      ctx.beginPath(); ctx.arc(p.x-1,p.y-1,1.1,0,7); ctx.fill();
+    }
+  }
+}
+function drawEffects(dt){
+  for(let i=effects.length-1;i>=0;i--){
+    const f=effects[i]; f.t-=dt;
+    if(f.t<=0){ effects.splice(i,1); continue; }
+    if(f.kind==='pop'){
+      ctx.strokeStyle=f.color; ctx.globalAlpha=Math.max(0,f.t/0.35);
+      ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r*(1.6-f.t/0.35),0,7); ctx.stroke();
+      ctx.globalAlpha=1;
+    } else if(f.kind==='boom'){
+      ctx.fillStyle='rgba(108,78,158,'+(f.t/0.3*0.58)+')';
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r*(1.3-f.t/0.3*0.5),0,7); ctx.fill();
+      // Weisser Ring: der Tinten-Splash soll vom dunklen Hintergrund abstechen
+      ctx.strokeStyle='rgba(255,255,255,'+(f.t/0.3*0.5).toFixed(3)+')';
+      ctx.lineWidth=1.4; ctx.stroke();
+    } else if(f.kind==='zap'){
+      ctx.strokeStyle='#fff36b'; ctx.lineWidth=2.4; ctx.globalAlpha=Math.max(0,f.t/0.16);
+      ctx.beginPath();
+      for(let s=0;s<f.pts.length-1;s++){
+        const a=f.pts[s], b=f.pts[s+1];
+        ctx.moveTo(a.x,a.y);
+        const mx=(a.x+b.x)/2+(Math.random()-0.5)*14, my=(a.y+b.y)/2+(Math.random()-0.5)*14;
+        ctx.quadraticCurveTo(mx,my,b.x,b.y);
+      }
+      ctx.stroke(); ctx.globalAlpha=1;
+    } else if(f.kind==='beam'){
+      // Prisma-Strahl: hell leuchtender, schnell ausfadender Laser
+      const k=Math.max(0,f.t/f.dur);
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,k*1.6);
+      ctx.translate(f.x,f.y); ctx.rotate(f.angle);
+      const w=f.w*(0.6+0.4*k);
+      const grd=ctx.createLinearGradient(0,0,f.len,0);
+      grd.addColorStop(0,'rgba(225,250,255,0.95)');
+      grd.addColorStop(0.7,'rgba(160,225,255,0.55)');
+      grd.addColorStop(1,'rgba(150,220,255,0.05)');
+      ctx.fillStyle=grd;
+      ctx.fillRect(0,-w/2,f.len,w);
+      ctx.fillStyle='rgba(255,255,255,'+(0.85*k).toFixed(3)+')';
+      ctx.fillRect(0,-w/6,f.len,w/3);
+      ctx.restore();
+    } else if(f.kind==='blackhole'){
+      // Schwarzes Loch: dunkler Sog mit lila Akkretionsscheibe.
+      // D13 (Aufgabe 4): lokaler — Radius ist auf 84 gedeckelt und die
+      // Deckkraft ist weicher, damit die Faehigkeit nicht mehr die
+      // ganze Oberflaeche abdunkelt/blendet.
+      const prog=1-f.t/0.9;                 // 0 → 1
+      const rad=Math.min(f.r,84)*Math.min(1,prog*2.2); // expandiert schnell
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,f.t*3)*0.85;
+      const grd=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,Math.max(1,rad));
+      grd.addColorStop(0,'rgba(5,3,12,0.88)'); grd.addColorStop(0.55,'rgba(26,16,48,0.45)'); grd.addColorStop(1,'rgba(90,60,180,0)');
+      ctx.fillStyle=grd;
+      ctx.beginPath(); ctx.arc(f.x,f.y,Math.max(1,rad),0,7); ctx.fill();
+      // rotierende Akkretionsringe
+      ctx.strokeStyle='rgba(160,120,255,0.8)'; ctx.lineWidth=2;
+      for(let k=0;k<3;k++){
+        ctx.beginPath();
+        ctx.arc(f.x,f.y,rad*(0.35+k*0.22), time*4+k*2.1, time*4+k*2.1+2.4);
+        ctx.stroke();
+      }
+      // angesaugte Partikel
+      ctx.fillStyle='rgba(200,170,255,0.9)';
+      for(let k=0;k<10;k++){
+        const a=time*5+k*0.63, rr=rad*(0.9-((time*0.9+k*0.11)%1)*0.8);
+        ctx.beginPath(); ctx.arc(f.x+Math.cos(a)*rr, f.y+Math.sin(a)*rr, 1.6,0,7); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  for(let i=floats.length-1;i>=0;i--){
+    const f=floats[i]; f.t-=dt;
+    if(f.t<=0){ floats.splice(i,1); continue; }
+    ctx.globalAlpha=Math.min(1,f.t);
+    ctx.font=(f.big?'bold 26px':'bold 14px')+' "Segoe UI",sans-serif';
+    ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.fillText(f.txt,f.x+1,f.y-(2.4-f.t)*22+1);
+    ctx.fillStyle=f.color||'#ffe9a8';
+    ctx.fillText(f.txt,f.x,f.y-(2.4-f.t)*22);
+    ctx.globalAlpha=1;
+  }
+}
+function drawPlacement(){
+  if(!placing||!mouse.inside) return;
+  const d=TOWERS[placing];
+  const ok=canPlace(mouse.x,mouse.y)&&money>=d.cost;
+  drawRangeRing(mouse.x,mouse.y,d.range,ok?'#7de08a':'#ff7d6e');
+  drawAxolotl(mouse.x,mouse.y,d.color,-Math.PI/2,1.25,placing,0,false);
+}
+function drawWaveBanner(){
+  if(!waveActive) return;
+  const nxt=(round+1);
+  ctx.font='12px "Segoe UI",sans-serif'; ctx.textAlign='right';
+  ctx.fillStyle='rgba(230,246,255,0.75)';
+  ctx.fillText('Feinde in der Welle: '+(enemies.length+spawnQueue.length), W-14, 20);
+}
+
+/* ================= Hauptschleife ================= */
+let lastT=performance.now();
+function loop(now){
+  let dt=Math.min(0.05,(now-lastT)/1000);
+  lastT=now;
+  time+=dt;
+  const sdt=dt*speed;
+
+  if(!gameOver){
+    // Spawnen
+    if(waveActive){
+      waveTime+=sdt;
+      while(spawnQueue.length && spawnQueue[0].t<=waveTime){
+        spawnEnemy(spawnQueue.shift().type);
+      }
+      if(!spawnQueue.length && !enemies.length) endWave();
+    }
+    // Auto-wave: tick the break between waves, then launch the next one
+    else if(autoNextIn>0){
+      autoNextIn-=sdt;
+      const sb=document.getElementById('startBtn');
+      if(!sb.disabled){
+        const shown='🤖 Auto: Welle '+(round+1)+' in '+Math.max(0,Math.ceil(autoNextIn))+'…';
+        if(sb.textContent!==shown) sb.textContent=shown;
+      }
+      if(autoNextIn<=0){
+        autoNextIn=0;
+        if(!getPlayerName()){ autoNextIn=6; askName(function(){ startWave(); },true); } // name needed for the score
+        else startWave();
+      }
+    }
+    updateEnemies(sdt);
+    updateTowers(sdt);
+    updateProjectiles(sdt);
+  }
+
+  // Deko-Bubbles
+  for(const b of deco.bubbles){
+    b.y-=b.s*dt; if(b.y<-6){ b.y=H+6; b.x=Math.random()*W; }
+  }
+  // Hintergrund-Quallen steigen auf, Fischschwärme ziehen durch
+  for(const j of deco.jellies){
+    j.y-=j.s*dt; if(j.y<-50){ j.y=H+50; j.x=60+Math.random()*(W-120); }
+  }
+  for(const sc of deco.schools){
+    sc.x+=sc.v*dt;
+    if(sc.v>0 && sc.x>W+160) sc.x=-160;
+    if(sc.v<0 && sc.x<-160) sc.x=W+160;
+  }
+
+  // Zeichnen
+  drawBackground();
+  drawPath();
+  for(const t of towers) drawTower(t);
+  const sorted=enemies.slice().sort((a,b)=>a.traveled-b.traveled);
+  for(const e of sorted) drawEnemy(e);
+  // D13: Vordergrund (Start-Felsen + Zielflagge) NACH den Gegnern —
+  // Fische kommen hinter dem Felsen hervor und schwimmen unter der
+  // Zielflagge durch
+  drawForeground();
+  drawProjectiles();
+  drawEffects(dt);
+  drawPlacement();
+  drawWaveBanner();
+  if(waveActive===false && !gameOver && round===0){
+    ctx.font='bold 15px "Segoe UI",sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle='rgba(234,246,255,0.85)';
+    ctx.fillText('Platziere deine Axolotls und starte die Welle! 🌸', W/2, H-40);
+  }
+
+  requestAnimationFrame(loop);
+}
+
+/* ================= Start ================= */
+buildCards();
+reset();
+requestAnimationFrame(loop);
+// Beim ersten Besuch (oder ohne gespeicherten Namen) zum Namensdialog;
+// sonst den cloud-gespeicherten Spielstand anbieten
+if(!getPlayerName()) askName(null,true);
+else loadSave();
+</script>
+</body>
+</html>
