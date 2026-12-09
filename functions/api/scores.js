@@ -60,7 +60,13 @@ export async function onRequest(context) {
     }
     scores.sort((a, b) => b.level - a.level);
     scores = scores.slice(0, 100); // Liste nicht unbegrenzt wachsen lassen
-    await kv.put('scores', JSON.stringify(scores));
+    // KV-Schreiblimit (Free Tier: 1000 Writes/Tag) abfangen —
+    // sauberer 503 statt Worker-Exception ("error code: 1101").
+    try {
+      await kv.put('scores', JSON.stringify(scores));
+    } catch (e) {
+      return Response.json({ error: 'kv_write_failed' }, { status: 503, headers: JSONH });
+    }
     return Response.json(topOf(scores), { headers: JSONH });
   }
 
@@ -83,7 +89,11 @@ export async function onRequest(context) {
       removed = scores.length;
       scores = [];
     }
-    await kv.put('scores', JSON.stringify(scores));
+    try {
+      await kv.put('scores', JSON.stringify(scores));
+    } catch (e) {
+      return Response.json({ error: 'kv_write_failed' }, { status: 503, headers: JSONH });
+    }
     return Response.json({ removed, cleared: !want, top: topOf(scores) }, { headers: JSONH });
   }
 

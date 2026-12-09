@@ -43,7 +43,12 @@ export async function onRequest(context) {
     }
     const key = keyOf(name);
     if (body.state == null) {
-      await kv.delete(key);
+      // KV-Schreiblimit (Free Tier: 1000 Writes/Tag) kann erreicht
+      // sein — sauberer 503 statt unangefangener Worker-Exception
+      // (die kommt als undurchsichtiges "error code: 1101" heraus).
+      try { await kv.delete(key); } catch (e) {
+        return Response.json({ ok: false, error: 'kv_write_failed' }, { status: 503, headers: JSONH });
+      }
       return Response.json({ ok: true, deleted: true }, { headers: JSONH });
     }
     const json = JSON.stringify(body.state);
@@ -57,7 +62,11 @@ export async function onRequest(context) {
       // Aelterer Write: neueren Stand behalten
       return Response.json({ ok: true, stale: true, state: existing.state, ts: existing.ts }, { headers: JSONH });
     }
-    await kv.put(key, JSON.stringify({ v: 1, state: body.state, ts }));
+    try {
+      await kv.put(key, JSON.stringify({ v: 1, state: body.state, ts }));
+    } catch (e) {
+      return Response.json({ ok: false, error: 'kv_write_failed' }, { status: 503, headers: JSONH });
+    }
     return Response.json({ ok: true, ts }, { headers: JSONH });
   }
 
