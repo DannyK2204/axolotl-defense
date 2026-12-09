@@ -1,7 +1,11 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — 9. Runde live; nächste Ideen frei)
+- (keine Blocker — 10. Runde + Cloud-Sync-Fix live. CRON-CHECK
+  ~01:10 MEZ: KV-Write-Reset bestaetigen, Queue-Drain pruefen,
+  FlushTest per Admin-DELETE raeumen — Details PROJECT_STATE
+  „Cloud-Sync-Fix". Danach: Nutzer-Sync automatisch beim
+  naechsten Oeffnen des Spiels.)
 
 ## NEXT
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
@@ -14,6 +18,12 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 09.12 (Abend): Cloud-Sync-Fix — Score-Queue + Reconcile +
+  pendingClear gegen still verlorene Uploads (Ursache: KV-Quota-
+  503 morgens; Handy-Run erreichen die Bestenliste nicht mehr).
+  Deploys 5ef0527+83b45a3; Queue-Hold browser-verifiziert;
+  End-to-End-Check per Cron ~01:10 MEZ. Details: PROJECT_STATE
+  „Cloud-Sync-Fix", DECISIONS D15.
 - 09.12 (9. Runde): Alle 10 Punkte aus der Nutzer-Aufgabenliste
   umgesetzt: Prisma cyan, Start-Felsen mit Hoehle (Fische kommen
   hervor), Korallen weg + Zielflagge, Nacht-Sog am Bahnrand geklemmt

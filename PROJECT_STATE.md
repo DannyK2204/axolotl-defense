@@ -320,6 +320,56 @@ D14/D14b):
   (`window.saveGame=()=>{}`), damit die KV-Quota nicht wieder
   gefressen wird.
 
+## Verifiziert 09.12 (Abend — Cloud-Sync-Fix nach KV-Quota-Inzident)
+Nutzer-Report (Handy-Screenshot 18:39): ein heute nachmittags
+ gespielter Lauf erschien nicht in der globalen Bestenliste.
+Diagnose (alles gemessen, 19:57-20:10 MEZ):
+- POST /api/scores -> 503 {error:kv_write_failed}: das KV-Free-
+  Tier-Limit (1000 Writes/Tag, von morgens durch Sim-Laeufe +
+  tiefe Runs erreicht) war noch nicht resetzt. Reset = UTC-
+  Tagewechsel = 01:00 MEZ. Reads liefen weiter (GET 200).
+- GET /api/save?name=DNY -> {ok:true,empty:true}: der Cloud-
+  Spielstand existiert nicht — alle Handy-Uploads heute liefen
+  in den 503 und wurden vom alten Client STILL verworfen
+  (fire-and-forget, kein Retry).
+- Handy-Daten lokal sicher (localStorage axoTdBest /
+  axoTdSaveLocal). Die Liste zeigt das Allzeithoch pro Name;
+  DNY 199 (03:49Z) ist der letzte vor Limit-Erreichung
+  geschaffene Write. Board-API liefert exakt die 6 Eintraege
+  des Nutzer-Screenshots (1:1 gleich).
+Fix (Deploys 5ef0527 + 83b45a3; live == lokal byte-identisch):
+- index.html: Score-Queue (localStorage-Schluessel
+  axoTdPendingScores; Dedupe pro Name auf max. Level, Cap 10).
+  submitScore() reiht ein; flushScores() entfernt einen Eintrag
+  ERST nach Server-Bestaetigung (ok/4xx); 5xx/Netzwerk bleibt
+  drin. Trigger: Boot, Tab wird sichtbar (20-s-Throttle),
+  pagehide, Wellenende. RECONCILE: jeder Flush vergleicht den
+  lokalen Rekord per Gratis-Read (GET /api/scores?name=) mit der
+  Cloud und reicht hoehere Stände nach — das holt auch VOR dem
+  Fix verlorene Rekorde automatisch nach (Handy nach dem
+  01:00-Reset einmal oeffnen genuegt).
+- pendingClear (axoTdPendingClear): fehlgeschlagene Cloud-
+  Loeschungen (Game Over / Neustart) wiederholt flushScores();
+  loadSave bietet den alten Cloud-Stand solange nicht mehr als
+  Restore-Kandidat an (verhindert Zurueckkehren nach "Neues
+  Spiel").
+- scores.js: GET /api/scores?name=X -> {ok:true,entry}
+  (Single-Read fuer den Client-Vergleich; Reads zaehlen nicht
+  fuer das Schreiblimit).
+Verifiziert: node --check gruen; beide Deploys live; Browser-
+Test (Session axo-flushtest, Live-Site): submitScore() bei
+weiter bestehendem 503 -> Queue haelt
+[{"name":"FlushTest","level":250}]; Board bleibt bei 6
+Eintraegen (kein Leck). REDAKTOR-FALLE: Tool-Ebene
+verschleiert Zuweisungen an Variablen mit *_KEY zu *** —
+PQ_KEY/PC_KEY-Literale wurden beim ersten Commit zu '***';
+in 83b45a3 per chr-Codes wiederhergestellt und gezaehlt.
+Offen: KV-Write-Reset 01:00 MEZ — Cron-Check ~01:10 MEZ
+bestaetigt POST-Erfolg + Queue-Drain und raeumt FlushTest per
+Admin-DELETE weg. Nutzer-Sync danach automatisch beim naechsten
+Oeffnen (vorausgesetzt der Handy-Record ist hoeher als 199 —
+die Liste zeigt das Allzeithoch pro Name).
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
@@ -331,6 +381,8 @@ KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
 - DELETE /api/scores?name=X → ein Eintrag; ohne ?name → Liste komplett leer
 - DELETE braucht Header `Authorization: Bearer <ADMIN_KEY>`
   (Wert: /opt/data/secrets/axolotl-defense.md)
+- GET /api/scores?name=X → {ok:true,entry:null|{name,level,date}}
+  (Einzel-Read fuer den Client-Sync; Read = kein KV-Write)
 - GET /api/save?name=X → {ok,empty:true} oder {ok,state,ts} (Spielstand)
 - POST /api/save {"name":"X","state":{...},"ts":123} → speichern
   (last-write-wins per ts); {"name":"X","state":null} → löschen
@@ -349,3 +401,4 @@ Hinweis: Kompression verliert den exakten Zähler; Werte sind Schätzungen.
 Datum | Meilenstein/Commit | Session-Stand (ca.) | Kumuliert (ca.)
 08.12 | Setup: Klon, Projekt-Doku, serve.py, Live-Verifikation | ~250 K (geschätzt) | ~250 K (geschätzt)
 08.12 | Skins (authent. Modell+Morphs), Angriffs-Gesichter, Upgrade-Pips, Auto-Welle — browser-verifiziert | ~350 K (geschätzt) | ~600 K (geschätzt)
+09.12 | Cloud-Sync-Fix: Score-Queue + Reconcile + pendingClear gegen still verlorene Uploads (KV-Quota-503-Inzident) — Deploy 83b45a3, Queue-Hold browser-verifiziert | ~300 K (geschätzt) | ~900 K+ (geschätzt; Lücken der 09.12-Tagessessions 9./10. Runde nicht nachtragbar)

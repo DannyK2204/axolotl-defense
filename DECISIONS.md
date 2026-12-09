@@ -244,3 +244,24 @@ Musik ohne Pfeifen, weisser Rand um Tintenfleck.** User-Feedback
    144 (Welle 140: -63, alle 5 Haie leakten); 1.42 -> Welle 140
    clean. Fruehere Iterationen (26 Slots, aeltere Werte) starben
    bei 100/110/120 — die 30-Slot-Erweiterung war der Brocken.
+
+   **D15 (09.12): Cloud-Uploads bekommen eine Retry-Queue statt
+   stiller Verluste.** Nach der KV-Quota-Inzident (1000 Writes/Tag
+   morgens erreicht; 503 fuer alle weiteren Writes) war
+   die Grundursache fuer „Handy-Spielstand fehlt in der Besten-
+   liste": der Client war fire-and-forget, jeder 503/Netzwerk-
+   Fehler verschwand unbemerkt. Entscheidung: (1) Score-Queue in
+   localStorage — Eintraege ueberleben bis zur Server-Bestaeti-
+   gung, Dedupe pro Name (nur hoeheres Level), Cap 10; (2)
+   Reconcile per Gratis-Read (GET /api/scores?name=) bei Boot /
+   Sichtbarkeit / pagehide / Wellenende — lokale Rekorde werden
+   gegen die Cloud geprueft und nachgereicht; dadurch werden
+   auch vor dem Fix verlorene Staende nachgetragen (kein manuelles
+   Retrigger noetig); (3) pendingClear fuer fehlgeschlagene
+   Cloud-Loeschungen (Game Over/Neustart), damit ein alter Stand
+   danach nicht zurueckkehrt. Kosten: ~1 Gratis-Read pro Flush;
+   POST nur bei tatsaechlich hoeherem lokalen Stand. Alternative
+   (serverseitiges Queueing in KV) verworfen: haeette das knappe
+   Write-Kontingent verdoppelt. Nebeneffekt dokumentiert: das
+   Board zeigt das Allzeithoch pro Name — ein Run unter 199
+   ändert nichts, auch wenn er hochlaeuft.
