@@ -146,3 +146,50 @@ Musik ohne Pfeifen, weisser Rand um Tintenfleck.** User-Feedback
    Unterwasser-Echo (Delay 0.31s, FB 0.22, LP 1300), Bass-Fundament
    pro Akkord, Pads bleiben. KEIN Math.random() mehr in der Musik.
    Verifikation: Scheduler läuft (musicStep 9->17 in 2s), AC running.
+
+   **D13 (09.12): 9. Runde — Nutzer-Aufgabenliste (10 Punkte).**
+   Nutzer legte 'Aufgaben fuer Axolotl Defense.txt' in den Workspace; alle
+   10 Punkte umgesetzt:
+   1) PRISMA-CYAN: Farbe #9fe8ff (zu aehnlich Eis) -> #3fe8d8 + eigenes
+   AXOLOTL_MORPHS.prisma (cyan Kiemen).
+   2) START-FELSEN: drawCaveStart neu — EIN einfarbiger massiver Felsen
+   (eine Silhouette, Flat-Fill; Gradient erzeugte "separate Bloecke"),
+   randverankert (x<0), mit Sandsockel; dunkles Hoehlen-Maul am
+   RECHTEN Felsensaum genau wo die Bahn muendet. Felsen + Flagge
+   kommen in einen neuen Vordergrund-Pass (drawForeground NACH den
+   Gegnern) — Fische schwimmen hinter dem Felsen aus der Hoehle hervor.
+   3) RIFF-WEG, ZIELFLAGGE: kompletter Korallen-Code geloescht
+   (PATH_CORALS/drawCoralClump/reefStaghorn/SeaFan/Brain/Anemone/
+   drawReefGarden, ~274 Zeilen). Ziel = normale Zielflagge:
+   Schachbrett-Ziellinie + 2 Maste mit wehenden Wimpeln (pink/gruen);
+   wird nach den Gegnern gezeichnet — Fische schwimmen bei der
+   Ankunft unter der Flagge durch.
+   4) NACHT-Schwachung: (a) clampToPath(x,y,26) klemmt den Sog auf den
+   Bahn-Korridor — Fische werden nicht mehr ueber den Bahnrand
+   hinaus gesogen. (b) Blackhole-Animation lokal: Radius <= 84
+   (vorher = Turm-Range bis 175), gedaempfte Deckkraft — blendet
+   nicht mehr die ganze Oberflaeche.
+   5) MEERESBODEN: Kausalken-Licht-/Schattenkreise entfernt (Relikt der
+   Lichtboegen). Neu: CRITTERS — 4 Krabben (Bewegungs-Buerste,
+   Beine), 3 Garnelen (Gehbeine, segmentiertes Abdomen, Schwanz-
+   fächer, Rostrum, Antennen, Auge), 1 Schildkroete (Panzer-
+   Muster, Flossen) — dezent, aber belebt.
+   6) MUSIK-WEG: kompletter Musik-Block (CHORDS/MELODY/pads/bass/
+   pluck/melBus) -> Unterwasser-AMBIENT: zufällige Blubbel-Gruppen,
+   ferne Klick-Laute, Stromraeuschen, WAL-Stoehner (leise,
+   zufaellige Abstaende 0.9-3.1s). startMusic-Name bleibt (ac()-
+   Aufrufer), Musik-Variablen geloescht.
+   7) EINHEITS-MUENDER: alle Projektil-Axolotls haben jetzt denselben
+   wuetenden "O"-Mund (typ-spezifische Mäuler entfernt); Nacht
+   behält seinen eigenen Look (verschiessst keine Projektile).
+   8) MAX-BUTTON: Turm-Panel bekommt "⚡ MAX" — kauft ALLE offenen
+   Upgrades (beide Pfade bis Stufe 3) mit einem Klick; disabled wenn
+   Perlen nicht reichen; nach Maxierung unsichtbar. Verifiziert:
+   0->3/0->3 in einem Klick, spent 1470, dmg 10.
+   9) HUD: Hinweis-Text (#hint) entfernt; .stat-Fenster vergraessert
+   (padding 9x16, font 16px; mobil 7x11/13.5px) — fuellen den
+   freigewordenen Raum.
+   10) AUTO-AUS-bei-Neustart: reset() setzt autoWave=false + persistiert
+   '0' + refreshAutoBtn(). Cloud-Fortsetzung bleibt (restoreState
+   stellt die gespeicherte Einstellung wieder her). Verifiziert:
+   nach Welle-Ende bleibt Auto aus.

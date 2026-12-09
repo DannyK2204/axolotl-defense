@@ -1,7 +1,7 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — 8. Runde live; nächste Ideen frei)
+- (keine Blocker — 9. Runde live; nächste Ideen frei)
 
 ## NEXT
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
@@ -14,6 +14,13 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 09.12 (9. Runde): Alle 10 Punkte aus der Nutzer-Aufgabenliste
+  umgesetzt: Prisma cyan, Start-Felsen mit Hoehle (Fische kommen
+  hervor), Korallen weg + Zielflagge, Nacht-Sog am Bahnrand geklemmt
+  + lokale Animation, Meeresboden-Bewohner (Krabben/Garnelen/
+  Schildkroete), Musik -> Unterwasser-Ambient, einheitlicher O-Mund,
+  MAX-Upgrade-Button, HUD aufgeraeumt + vergraessert, Auto bei
+  Neustart aus. Details: PROJECT_STATE.md 9. Runde, DECISIONS.md D13.
 - 08.12 (8. Runde): Tinten-Pop-Lautstaerke skaliert mit Treffer-Menge
   (Voice-Limiter); Tintenfleck mit weissem Rand + heller Farbe
   (#9d7ee8) statt dunklem Lila; Riff komplett neu — Korallen-Büschel

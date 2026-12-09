@@ -210,6 +210,38 @@ User-Feedback (vier Punkte, Details: D12). Umsetzung + Verifikation:
 - Regression: Welle 1 mit 3 Tuermen bei Speed 3 durchgespielt —
   0 JS-Fehler (window.__errs leer), lives 100, node --check gruen.
 
+## Verifiziert 09.12 (9. Runde — Nutzer-Aufgabenliste, 10 Punkte)
+Nutzer legte 'Aufgaben fuer Axolotl Defense.txt' in den Workspace.
+Alle 10 Punkte umgesetzt + verifiziert (Details: DECISIONS.md D13):
+1) Prisma-Axolotl jetzt CYAN (#3fe8d8 + eigenes Morph) — unterscheidet
+   sich vom Eis-Axolotl.
+2) Start-Line: einfarbiger massiver Felsen ragt aus dem Bildschirmrand
+   in die Bahn, dunkles Hoehlen-Maul wo die Bahn muendet — Fische
+   kommen hinter dem Felsen (Vordergrund-Pass) aus der Hoehle.
+3) Korallen komplett entfernt (~274 Zeilen Code geloescht). Ziel =
+   normale Zielflagge (Schachbrett-Linie + 2 Wimpel-Maste); Fische
+   schwimmen bei der Ankunft unter der Flagge durch.
+4) Nacht-Axolotl geschwaecht: Sog bleibt am Bahnrand (clampToPath,
+   Korridor 26px); Blackhole-Animation lokal (Radius <=84, weicher) —
+   blendet nicht mehr die ganze Oberflaeche.
+5) Licht-/Schattenkreise am Boden weg; stattdessen 8 kleine
+   Meeresbewohner (4 Krabben, 3 Garnelen, 1 Schildkroete) krabbeln
+   dezent ueber den Boden.
+6) Hintergrundmusik komplett ersetzt durch Unterwasser-Ambient
+   (Blubbern, ferne Klick-Laute, Stromraeuschen, WAL-Stoehner).
+7) Alle Projektil-Axolotls: einheitlicher wuetender O-Mund (Nacht
+   ausgenommen — der verschiessst keine Projektile).
+8) MAX-Button im Turm-Panel: alle Upgrades mit einem Klick (getestet:
+   0->3/0->3, spent 1470, dmg 10; disabled bei zu wenig Perlen).
+9) Hinweis-Text entfernt; HUD-Fenster (Perlen/Leben/Welle/Rekord +
+   Buttons) vergraessert — desktop UND mobil.
+10) Auto-Funktion ist bei jedem Neustart AUS (auch nach Welle-Ende —
+    getestet); Cloud-Fortsetzung stellt die gespeicherte Auto-
+    Einstellung korrekt wieder her.
+Verifikation: node --check gruen, 0 toten Referenzen, Browser-Tests
+(MAX/Muender/Clamp/Auto/Ambient), Welle-Regression 0 Fehler,
+Vision-Checks (Felsen/Flagge/Kreaturen).
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function

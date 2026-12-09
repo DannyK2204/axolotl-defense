@@ -22,10 +22,11 @@
     background:linear-gradient(#0d4066,#0a3252); border:1px solid #1b5f8f; border-radius:12px;
     padding:8px 12px; font-size:15px;
   }
-  .stat{display:flex; align-items:center; gap:6px; background:#08283f; padding:5px 10px; border-radius:8px; border:1px solid #164a71;}
+  /* D13 (Aufgabe 9): groessere HUD-Fenster — sie fuellen den durch das
+     Entfernen des Hinweis-Texts freigewordenen Raum in der Leiste. */
+  .stat{display:flex; align-items:center; gap:8px; background:#08283f; padding:9px 16px; border-radius:10px; border:1px solid #164a71; font-size:16px;}
   .stat b{color:var(--accent); font-variant-numeric:tabular-nums;}
   #livesVal{color:#ff9db0;}
-  #hint{margin-left:auto; font-size:12.5px; color:#9fc9e8; max-width:340px; text-align:right;}
   #gamearea{position:relative; width:min(960px,98vw);}
   canvas{
     width:100%; display:block; border-radius:14px; border:2px solid #1b5f8f;
@@ -141,9 +142,8 @@
     body{padding:4px; gap:5px;}
     h1{font-size:15px;}
     h1 small{display:none;}
-    #topbar{font-size:12px; gap:5px; padding:5px 6px; border-radius:9px;}
-    .stat{padding:4px 7px; gap:4px; border-radius:6px;}
-    #hint{display:none;}
+    #topbar{font-size:13px; gap:6px; padding:6px 8px; border-radius:9px;}
+    .stat{padding:7px 11px; gap:5px; border-radius:8px; font-size:13.5px;}
     #gamearea{width:99vw;}
     canvas{border-radius:9px;}
     #bottombar{padding:6px; gap:6px; border-radius:9px;}
@@ -186,7 +186,6 @@
   <div class="stat" id="sndBtn" title="Sound an/aus" style="cursor:pointer">🔊</div>
   <div class="stat" id="infoBtn" title="Spielhilfe" style="cursor:pointer">❓</div>
   <div class="stat" id="newRunBtn" title="Neu starten (verwirft den gespeicherten Stand)" style="cursor:pointer">🔄</div>
-  <div id="hint">Axolotl antippen/anklicken, dann auf eine freie Stelle tippen. Erneutes Antippen der Karte / Rechtsklick / Esc bricht ab. Fische, die das Korallenriff erreichen, kosten Leben!</div>
 </div>
 
 <div id="gamearea">
@@ -353,7 +352,7 @@ const TOWERS = {
     applyB:(t,l)=>{ t.poisonDps=[3,5,8,12][l]; t.poisonDur=[2.5,3.5,4.5,6][l]; if(l===3) t.range+=25; },
   },
   prisma:{
-    name:'Prisma-Axolotl', ico:'💠', cost:420, color:'#9fe8ff', proj:'#d8f6ff',
+    name:'Prisma-Axolotl', ico:'💠', cost:420, color:'#3fe8d8', proj:'#b8fff4',
     range:180, rate:0.5, dmg:12, beamWidth:7, unlock:80,
     desc:'Prisma-Strahl: durchdringt ALLE Fische in einer Linie. Ab Welle 80 frei (nur dieser Run!).',
     A:{name:'Fokus-Strahl', icon:'💪', costs:[350,750,1500],
@@ -418,6 +417,108 @@ const deco = {
     {x:620,y:575,v:-12,n:5,depth:0.7},
   ],
 };
+/* D13 (Aufgabe 5): Kleine Meeresbewohner, die ueber den Meeresboden
+   krabbeln — dezent, nicht zu voll, aber belebt. Positionen liegen in
+   offenen Bodenflaechen ausserhalb der Bahn. */
+const CRITTERS=[
+  {kind:'crab',  x:150,y:H-16,ph:0.0,dir:1},
+  {kind:'crab',  x:520,y:H-12,ph:2.1,dir:-1},
+  {kind:'crab',  x:860,y:H-20,ph:4.2,dir:1},
+  {kind:'crab',  x:640,y:612,ph:3.0,dir:1},
+  {kind:'shrimp',x:120,y:240,ph:1.3,dir:1},
+  {kind:'shrimp',x:480,y:420,ph:3.7,dir:-1},
+  {kind:'shrimp',x:820,y:430,ph:0.8,dir:-1},
+  {kind:'turtle',x:745,y:H-52,ph:5.0,dir:1},
+];
+function drawCritters(){
+  const T=time;
+  for(const c of CRITTERS){
+    // Kriechen: kurze Bewegungsbuerste, dann Pause (Krabben laufen
+    // seitlich; Garnelen zucken; die Schildkroete gleitet slow)
+    const burst=Math.max(0,Math.sin(T*0.4+c.ph));
+    const speed=(c.kind==='turtle')?0.6:2.4;
+    const ox=Math.sin(T*speed+c.ph)*3.5*burst*c.dir;
+    const oy=Math.sin(T*1.7+c.ph)*1.2;
+    const x=c.x+ox, y=c.y+oy;
+    ctx.save(); ctx.translate(x,y);
+    if(c.kind==='crab'){
+      const legPh=Math.sin(T*6+c.ph)*1.5*burst;
+      ctx.strokeStyle='rgba(150,70,55,0.85)'; ctx.lineWidth=1.1; ctx.lineCap='round';
+      for(const s of [-1,1]) for(let i=0;i<3;i++){
+        ctx.beginPath(); ctx.moveTo(s*4,-1+i*2);
+        ctx.lineTo(s*8,-1+i*2+((i%2)?legPh:-legPh)); ctx.stroke();
+      }
+      ctx.fillStyle='rgba(190,90,65,0.9)';
+      ctx.beginPath(); ctx.ellipse(0,1,6,4.2,0,0,7); ctx.fill();
+      ctx.fillStyle='rgba(210,110,80,0.9)';
+      ctx.beginPath(); ctx.ellipse(0,0.4,4.6,3,0,0,7); ctx.fill();
+      ctx.fillStyle='rgba(190,90,65,0.9)';
+      ctx.beginPath(); ctx.ellipse(-5,-4,2.2,1.6,-0.5,0,7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(5,-4,2.2,1.6,0.5,0,7); ctx.fill();
+      ctx.fillStyle='rgba(20,20,30,0.9)';
+      ctx.beginPath(); ctx.arc(-1.6,-2.4,0.7,0,7); ctx.fill();
+      ctx.beginPath(); ctx.arc(1.6,-2.4,0.7,0,7); ctx.fill();
+    } else if(c.kind==='shrimp'){
+      // Garnele mit echter Anatomie: Gehbeine, segmentiertes gebogenes
+      // Abdomen, Schwanzfächer, Rostrum, Antennen, dunkles Auge
+      ctx.rotate(Math.sin(T*1.2+c.ph)*0.12);
+      ctx.scale(1.5,1.5);
+      ctx.strokeStyle='rgba(225,150,125,0.8)'; ctx.lineWidth=0.7;
+      const legWig=Math.sin(T*7+c.ph)*0.8;
+      for(let i=0;i<4;i++){
+        const lx=-1.5+i*1.8;
+        ctx.beginPath(); ctx.moveTo(lx,1.6);
+        ctx.lineTo(lx-0.8+((i%2)?legWig:-legWig),3.6); ctx.stroke();
+      }
+      ctx.fillStyle='rgba(240,160,132,0.9)';
+      ctx.beginPath(); ctx.ellipse(1.5,-0.3,4.6,2.1,0.25,0,7); ctx.fill();
+      for(let i=0;i<4;i++){
+        const sx=-1.2-i*1.7, sy=0.4+i*0.75, rr=2.0-i*0.32;
+        ctx.beginPath(); ctx.ellipse(sx,sy,rr+0.5,rr,0.5+i*0.12,0,7); ctx.fill();
+      }
+      ctx.fillStyle='rgba(240,160,132,0.75)';
+      ctx.beginPath();
+      ctx.moveTo(-6.8,3.2); ctx.lineTo(-9.4,2.0); ctx.lineTo(-9.0,4.6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='rgba(235,155,128,0.85)'; ctx.lineWidth=0.7;
+      ctx.beginPath(); ctx.moveTo(5.2,-1.2); ctx.lineTo(8.6,-2.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(5.0,-0.6); ctx.lineTo(9.0,-0.2);
+      ctx.moveTo(5.0,0.0); ctx.lineTo(8.4,1.2); ctx.stroke();
+      ctx.fillStyle='rgba(25,25,35,0.95)';
+      ctx.beginPath(); ctx.arc(4.2,-1.0,0.75,0,7); ctx.fill();
+    } else {
+      // Schildkroete: gruener Panzer mit dunklem Rand +Platten (gut
+      // lesbar), Kopf + langsame Flossen
+      const flap=Math.sin(T*1.8+c.ph)*0.3;
+      ctx.save(); ctx.rotate(flap*0.12); ctx.scale(1.9,1.9);
+      ctx.fillStyle='rgba(90,130,95,0.9)';
+      for(const s of [-1,1]){
+        ctx.save(); ctx.translate(s*6,-3); ctx.rotate(s*(0.5+flap));
+        ctx.beginPath(); ctx.ellipse(0,0,4.4,2,0,0,7); ctx.fill();
+        ctx.restore();
+        ctx.save(); ctx.translate(s*5.5,3.5); ctx.rotate(s*(0.3-flap));
+        ctx.beginPath(); ctx.ellipse(0,0,3.4,1.6,0,0,7); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle='rgba(105,145,105,0.95)';
+      ctx.beginPath(); ctx.ellipse(8.5,-1,3,2.2,0.2,0,7); ctx.fill();
+      const sg=ctx.createRadialGradient(-2,-2,1,0,0,9);
+      sg.addColorStop(0,'rgba(115,155,108,0.98)'); sg.addColorStop(1,'rgba(55,90,65,0.98)');
+      ctx.fillStyle=sg;
+      ctx.beginPath(); ctx.ellipse(0,0,8,6,0,0,7); ctx.fill();
+      // Panzer-Muster: dunkler Aussenrand + zentrale Platte + Speichen
+      ctx.strokeStyle='rgba(28,50,34,0.9)'; ctx.lineWidth=1.3;
+      ctx.beginPath(); ctx.ellipse(0,0,8,6,0,0,7); ctx.stroke();
+      ctx.strokeStyle='rgba(35,58,40,0.85)'; ctx.lineWidth=1.1;
+      ctx.beginPath(); ctx.ellipse(0,0,4.6,3.2,0,0,7); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-8,0); ctx.lineTo(-4.6,0); ctx.moveTo(4.6,0); ctx.lineTo(8,0);
+      ctx.moveTo(0,-6); ctx.lineTo(0,-3.2); ctx.moveTo(0,3.2); ctx.lineTo(0,6);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
 
 function reset(){
   money=650; lives=100; round=0;
@@ -425,6 +526,13 @@ function reset(){
   towers=[]; enemies=[]; projectiles=[]; effects=[]; floats=[];
   spawnQueue=[]; waveTime=0; waveActive=false; spawnAcc=0;
   autoNextIn=0;
+  // D13 (Aufgabe 10): Bei JEDEM Neustart ist Auto AUS — das Spiel
+  // startet auch ohne platzierte Axos nicht mehr automatisch. Beim
+  // Fortsetzen eines Cloud-Stands bleibt die gespeicherte Einstellung
+  // erhalten (restoreState setzt autoWave zurueck).
+  autoWave=false;
+  try{ localStorage.setItem('axoTdAuto','0'); }catch(e){}
+  refreshAutoBtn();
   placing=null; selected=null; gameOver=false;
   document.getElementById('overlay').style.display='none';
   updateHUD(); refreshCards(); closePanel();
@@ -592,6 +700,9 @@ function fire(t,target){
         // Ansaug-Effekt: Gegner werden Richtung Axolotl gezogen + stark verlangsamt
         const pull=0.28*(1-dd/(t.range+40));
         e.x+=(t.x-e.x)*pull; e.y+=(t.y-e.y)*pull;
+        // D13: Der Sog endet am Bahnrand — Fische werden nicht ausserhalb
+        // des Bahn-Korridors zurueckgelassen
+        const cl=clampToPath(e.x,e.y,26); e.x=cl.x; e.y=cl.y;
         e.slowF=0.12; e.slowT=Math.max(e.slowT,1.5);
         damageEnemy(e,t.dmg,t);
       }
@@ -920,92 +1031,87 @@ const SFX={
   coin(){ tone(880,0.09,'sine',0.06); setTimeout(()=>tone(1320,0.14,'sine',0.05),90); },
   over(){ [440,349,293,220].forEach((f,i)=>setTimeout(()=>tone(f,0.3,'triangle',0.08),i*220)); },
 };
-/* Ruhige Unterwasser-Musik: weiche Pads + Bass-Fundament + eine
-   komponierte, dynamische Pentatonik-Melodie mit Unterwasser-Echo.
-   Kein Pitch-Gleiten (kein "Pfeifen"), keine Zufalls-Sounds —
-   alles deterministisch komponiert. (D12) */
-let musicTimer=null, musicStep=0, melBus=null;
-// Langsame Moll-Folge (A-Moll / F / G / E-Moll) — beruhigend, kein Marsch
-const CHORDS=[[110,164.8,220,261.6],[87.3,130.8,174.6,220],[98,146.8,196,246.9],[82.4,123.5,164.8,207.7]];
-// Bass-Grundtoene pro Akkord (eine Oktave tiefer)
-const BASS_NOTES=[55,43.65,49,41.2];
-// 32-Schritt-Melodie (A-Moll-Pentatonik) ueber 4 Akkorde; 0 = Pause.
-// Bewegt sich in Achtel-Paaren, bleibt ruhig — dynamisch, nie wild.
-const MELODY=[
-  440,     0, 523.25,659.25, 0, 587.33,523.25, 0,
-  523.25,  0, 440,     0,     523.25,0, 659.25, 0,
-  587.33,  0, 783.99,  0,     659.25,587.33,   0, 523.25,
-  659.25,  0, 523.25,  0,     440,     0,      392,   0
-];
-/* Melodie-Bus mit sanftem Unterwasser-Echo (Delay + Feedback, tiefpass) */
-function ensureMelBus(){
-  if(melBus||!AC) return melBus;
-  melBus=AC.createGain(); melBus.gain.value=0.9;
-  const d=AC.createDelay(1); d.delayTime.value=0.31;
-  const fb=AC.createGain(); fb.gain.value=0.22;
-  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1300;
-  const wet=AC.createGain(); wet.gain.value=0.3;
-  melBus.connect(AC.destination);
-  melBus.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d);
-  lp.connect(wet); wet.connect(AC.destination);
-  return melBus;
-}
-/* Sanfter Pluck: FESTER Ton (kein Gleiten!) + dezenter Oktav-Oberton +
-   Tiefpass. Kurzer Attack, langer Klang — wie ein Marimba-Tropfen
-   unter Wasser. */
-function pluck(freq,t,dur,vol){
-  ensureMelBus();
-  const o=AC.createOscillator(), o2=AC.createOscillator();
-  const g=AC.createGain(), g2=AC.createGain(), f=AC.createBiquadFilter();
-  o.type='triangle'; o.frequency.value=freq;
-  o2.type='sine'; o2.frequency.value=freq*2; g2.gain.value=0.3;
-  f.type='lowpass'; f.frequency.value=1150; f.Q.value=0.6;
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.014);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(melBus);
-  o.start(t); o.stop(t+dur+0.05); o2.start(t); o2.stop(t+dur+0.05);
-}
-/* Watte-Pad: zwei leicht verstimpte Oszillatoren = waesseriger Chor-Effekt */
-function padNote(freq,t,dur,vol,type){
-  const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=640;
-  const g=AC.createGain();
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.6);          // langsames Einblenden
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  f.connect(g); g.connect(AC.destination);
-  for(const det of [-5,5]){
-    const o=AC.createOscillator(); o.type=type||'sine';
-    o.frequency.value=freq; o.detune.value=det;
-    o.connect(f); o.start(t); o.stop(t+dur+0.1);
+/* Unterwasser-Ambient statt Musik (D13, Aufgabe 6): keine Melodie,
+   keine Pads, kein Bass — nur Geraeusche, wie sie unter Wasser
+   vorkommen: aufsteigendes Blubbern, ferne Klick-Laute von
+   Meeresbewohnern, sanftes Stromraeuschen und gelegentliche
+   WAL-Stoehner. Zufaellige Abstaende, leise Pegel. */
+let ambTimer=null;
+function bubbleSfx(){
+  // Blubbel-Gruppe: 2-5 kleine Aufstiegs-Bloopse (Pitch steigt = Blase)
+  const n=2+Math.floor(Math.random()*4);
+  const base=280+Math.random()*240;
+  for(let i=0;i<n;i++){
+    const t=AC.currentTime+0.05+i*(0.07+Math.random()*0.09);
+    const f=base*(1+i*0.22);
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(f*0.7,t);
+    o.frequency.exponentialRampToValueAtTime(f*1.5,t+0.09);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(0.026,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t+0.14);
   }
 }
-function startMusic(){
-  if(musicTimer) return;
-  musicTimer=setInterval(()=>{
-    if(!sfxOn||!AC||AC.state!=='running') return;
-    ensureMelBus();
-    const t=AC.currentTime+0.06;
-    const step=musicStep%32;
-    const ci=Math.floor(step/8)%4;
-    if(step%8===0){
-      const ch=CHORDS[ci];
-      for(const f of ch) padNote(f,t,2.6,0.011);        // sehr leiser, langer Pad
-      // Bass-Fundament: weicher Sinus mit langsamem Einblenden (kein Klick)
-      const o=AC.createOscillator(), g=AC.createGain(), f=AC.createBiquadFilter();
-      o.type='sine'; o.frequency.value=BASS_NOTES[ci];
-      f.type='lowpass'; f.frequency.value=300;
-      g.gain.setValueAtTime(0.0001,t);
-      g.gain.linearRampToValueAtTime(0.026,t+0.25);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+2.3);
-      o.connect(f); f.connect(g); g.connect(AC.destination);
-      o.start(t); o.stop(t+2.4);
-    }
-    const note=MELODY[step];
-    if(note) pluck(note,t,0.85,(step%2===0)?0.015:0.011); // leichte Betonung
-    musicStep++;
-  },265);
+function clickSfx(){
+  // Ferne Klick-Laute von Meeresbewohnern: 2-4 kurze Bandpass-Klicks
+  const n=2+Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++){
+    const t=AC.currentTime+0.05+i*(0.09+Math.random()*0.12);
+    const len=Math.max(1,Math.floor(AC.sampleRate*0.03));
+    const buf=AC.createBuffer(1,len,AC.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let k=0;k<len;k++) d[k]=(Math.random()*2-1)*Math.pow(1-k/len,2);
+    const src=AC.createBufferSource(); src.buffer=buf;
+    const bp=AC.createBiquadFilter(); bp.type='bandpass';
+    bp.frequency.value=1800+Math.random()*2200; bp.Q.value=6;
+    const g=AC.createGain(); g.gain.value=0.02;
+    src.connect(bp); bp.connect(g); g.connect(AC.destination);
+    src.start(t);
+  }
 }
+function whaleMoan(){
+  // Ferner WAL-Stoehner: tiefer Ton mit langsamem An-/Ausblenden,
+  // leicht nach unten driftend
+  const t=AC.currentTime+0.1;
+  const f0=58+Math.random()*22;
+  const o=AC.createOscillator(), g=AC.createGain(), lp=AC.createBiquadFilter();
+  o.type='sine';
+  o.frequency.setValueAtTime(f0,t);
+  o.frequency.linearRampToValueAtTime(f0*0.82,t+2.2);
+  lp.type='lowpass'; lp.frequency.value=220;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(0.028,t+0.7);
+  g.gain.linearRampToValueAtTime(0.0001,t+2.6);
+  o.connect(lp); lp.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t+2.8);
+}
+function currentHush(){
+  // Sanftes Stromraeuschen: kurzer Tiefpass-Trausch mit weicher Huellkurve
+  const dur=1.6+Math.random()*1.2;
+  const len=Math.max(1,Math.floor(AC.sampleRate*dur));
+  const buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let k=0;k<len;k++) d[k]=(Math.random()*2-1)*Math.sin(Math.PI*k/len);
+  const src=AC.createBufferSource(); src.buffer=buf;
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=320;
+  const g=AC.createGain(); g.gain.value=0.02;
+  src.connect(lp); lp.connect(g); g.connect(AC.destination);
+  src.start(AC.currentTime+0.05);
+}
+function ambTick(){
+  if(!sfxOn||!AC||AC.state!=='running'){ ambTimer=setTimeout(ambTick,900); return; }
+  const r=Math.random();
+  if(r<0.46) bubbleSfx();
+  else if(r<0.68) clickSfx();
+  else if(r<0.86) currentHush();
+  else whaleMoan();
+  ambTimer=setTimeout(ambTick, 900+Math.random()*2200);
+}
+/* Name bleibt (Aufrufer in ac()) — startet jetzt den Unterwasser-Ambient */
+function startMusic(){ if(ambTimer) return; ambTimer=setTimeout(ambTick,600); }
 document.addEventListener('pointerdown',()=>{ try{ac();}catch(e){} },{once:true});
 
 /* ================= HUD & UI ================= */
@@ -1060,6 +1166,11 @@ function renderPanel(){
   const aCost=t.aLvl<3?d.A.costs[t.aLvl]:null;
   const bCost=t.bLvl<3?d.B.costs[t.bLvl]:null;
   const sellV=Math.floor(t.spent*0.7);
+  /* D13 (Aufgabe 8): MAX-Button — kauft ALLE offenen Upgrades (beide
+     Pfade bis Stufe 3) mit einem Klick, falls genuegend Perlen da sind. */
+  const maxACost=aCost!==null?d.A.costs.slice(t.aLvl).reduce((s,c)=>s+c,0):0;
+  const maxBCost=bCost!==null?d.B.costs.slice(t.bLvl).reduce((s,c)=>s+c,0):0;
+  const maxTotal=maxACost+maxBCost;
   panel.innerHTML =
     '<h3>'+d.ico+' '+d.name+'</h3>'+
     '<div class="row">Schaden: <b>'+t.dmg+'</b> · Tempo: <b>'+t.rate.toFixed(1)+'/s</b> · Reichweite: <b>'+Math.round(t.range)+'</b></div>'+
@@ -1075,6 +1186,7 @@ function renderPanel(){
     '</div>'+
     '</div>'+
     '<div class="actRow">'+
+    (maxTotal>0?'<button class="buy" id="maxBtn" title="Alle Upgrades auf Stufe 3" '+(money<maxTotal?'disabled':'')+'>⚡ MAX – 🫧 '+maxTotal+'</button>':'')+
     '<button class="sell" id="sellBtn">🗑 Verkaufen (+🫧 '+sellV+')</button>'+
     '<button class="close" id="closeBtn">Schließen</button>'+
     '</div>';
@@ -1091,6 +1203,14 @@ function renderPanel(){
     money-=c; t.spent+=c; t.bLvl++; d.applyB(t,t.bLvl);
     SFX.upgrade();
     updateHUD(); refreshCards(); renderPanel(); saveGame();
+  };
+  const mx=document.getElementById('maxBtn');
+  if(mx) mx.onclick=()=>{
+    // Alle offenen Stufen kaufen — so viele wie die Perlen reichen
+    let total=0, bought=0;
+    while(t.aLvl<3){ const c=d.A.costs[t.aLvl]; if(money<total+c) break; money-=c; t.spent+=c; t.aLvl++; d.applyA(t,t.aLvl); total+=c; bought++; }
+    while(t.bLvl<3){ const c=d.B.costs[t.bLvl]; if(money<total+c) break; money-=c; t.spent+=c; t.bLvl++; d.applyB(t,t.bLvl); total+=c; bought++; }
+    if(bought){ SFX.upgrade(); updateHUD(); refreshCards(); renderPanel(); saveGame(); }
   };
   document.getElementById('sellBtn').onclick=()=>{
     SFX.sell();
@@ -1257,15 +1377,9 @@ function drawBackground(){
     ctx.stroke();
   }
   ctx.restore();
-  // Kausalken-Lichfspiegelungen auf dem Sand
-  ctx.save();
-  for(let i=0;i<5;i++){
-    const cx=(i*211+time*22)%(W+120)-60;
-    ctx.globalAlpha=0.05+0.03*Math.sin(time*1.3+i*2);
-    ctx.fillStyle='#cfeaff';
-    ctx.beginPath(); ctx.ellipse(cx,H-14,55,7,0,0,7); ctx.fill();
-  }
-  ctx.restore();
+  // D13 (Aufgabe 5): Die alten Kausalken-Licht-/Schattenkreise auf dem
+  // Sand sind entfernt (Relikt der frueheren Lichtboegen) — stattdessen
+  // krabbeln kleine Meeresbewohner ueber den Boden (drawCritters).
   // Fischschwärme im Hintergrund (Parallaxe)
   for(const sc of deco.schools){
     ctx.save(); ctx.globalAlpha=sc.depth*0.55; ctx.fillStyle='#0d3a5c';
@@ -1308,6 +1422,8 @@ function drawBackground(){
     }
     ctx.stroke();
   }
+  // D13 (Aufgabe 5): kleine Meeresbewohner krabbeln ueber den Boden
+  drawCritters();
   // Aufsteigende Blasen (mit Schlingerkurs)
   ctx.fillStyle='rgba(220,245,255,0.35)';
   for(const b of deco.bubbles){
@@ -1335,6 +1451,28 @@ function tracePath(){
   ctx.beginPath(); ctx.moveTo(PATH[0].x,PATH[0].y);
   for(let i=1;i<PATH.length;i++) ctx.lineTo(PATH[i].x,PATH[i].y);
 }
+/* D13 (Aufgabe 4): klemmt einen Punkt auf den Bahn-Korridor (max.
+   Abstand zur Pfad-Mittellinie = maxOff) — der Nacht-Sog darf Fische
+   nicht ueber den Bahnrand hinaus ziehen. */
+function clampToPath(x,y,maxOff){
+  maxOff=maxOff||26;
+  let bx=0,by=0,bd=1e9;
+  for(let s=0;s<PATH.length-1;s++){
+    const a=PATH[s], b=PATH[s+1];
+    const dx=b.x-a.x, dy=b.y-a.y;
+    const L2=dx*dx+dy*dy;
+    let t=((x-a.x)*dx+(y-a.y)*dy)/L2;
+    t=Math.max(0,Math.min(1,t));
+    const px=a.x+dx*t, py=a.y+dy*t;
+    const d=Math.hypot(x-px,y-py);
+    if(d<bd){ bd=d; bx=px; by=py; }
+  }
+  if(bd>maxOff){
+    const ux=(x-bx)/bd, uy=(y-by)/bd;
+    return {x:bx+ux*maxOff, y:by+uy*maxOff};
+  }
+  return {x:x, y:y};
+}
 function drawPath(){
   ctx.lineCap='round'; ctx.lineJoin='round';
   // 1) Weicher Schatten unter der Fahrbahn
@@ -1354,312 +1492,98 @@ function drawPath(){
   ctx.strokeStyle='rgba(255,255,255,0.30)'; ctx.lineWidth=2.5;
   ctx.setLineDash([9,30]); ctx.lineDashOffset=-time*46;
   tracePath(); ctx.stroke(); ctx.setLineDash([]);
-  drawCaveStart(26,140);
-  drawPathCorals();
-  drawReefGarden();
+  // D13: Start-Felsen + Zielflagge kommen in den Vordergrund-Pass
+  // (drawForeground nach den Gegnern) — die Bahn selbst endet nackig
 }
-/* Start: Höhleneingang mit Felsen, Schimmer und aufsteigenden Blasen */
+/* Start (D13, Aufgabe 2): ein FELSEN, der aus dem Bildschirmrand in die
+   Bahn ragt — die Fische schwimmen aus einer dunklen Hoehle im Felsen
+   heraus. Gezeichnet wird er NACH den Gegnern (drawForeground), damit
+   sie hinter dem Felsen hervorkommen. */
 function drawCaveStart(x,y){
   ctx.save();
-  // Felsring um den Höhleneingang (deutlich, damit man den Start erkennt)
-  const rocks=[[-20,-36,18,12,-0.5],[-3,-46,17,11,-0.15],[16,-38,16,11,0.35],
-               [22,36,16,11,-0.3],[5,47,17,11,0.1],[-14,43,17,11,0.45],[-28,0,13,22,0]];
-  for(const r of rocks){
-    ctx.fillStyle='#41627f';
-    ctx.beginPath(); ctx.ellipse(x+r[0],y+r[1],r[2],r[3],r[4],0,7); ctx.fill();
-    ctx.fillStyle='rgba(140,190,230,0.22)';
-    ctx.beginPath(); ctx.ellipse(x+r[0]-2,y+r[1]-3,r[2]*0.7,r[3]*0.55,r[4],0,7); ctx.fill();
-  }
-  // Dunkler Eingang mit mystischem Schimmer
-  ctx.fillStyle='#071e30';
-  ctx.beginPath(); ctx.ellipse(x,y,22,26,0,0,7); ctx.fill();
-  const gg=ctx.createRadialGradient(x,y,2,x,y,24);
-  gg.addColorStop(0,'rgba(95,212,255,0.28)'); gg.addColorStop(1,'rgba(95,212,255,0)');
+  // EIN massiver, EINFARBIGER Felsen — eine Silhouette (alle Ellipsen in
+  // einem Pfad, ein Flat-Fill). Ein Gradient liess die Ueberlagerungen
+  // als separate Bloecke in verschiedenen Tönen erscheinen.
+  // Randverankert: Teile mit x<0 ragen aus dem Bildschirm.
+  ctx.fillStyle='#33536e';
+  ctx.beginPath();
+  ctx.ellipse(x-14,y-2,46,42,0,0,7);
+  ctx.ellipse(x-26,y+8,30,28,0,0,7);
+  ctx.ellipse(x-2,y-24,26,20,0,0,7);
+  ctx.ellipse(x-4,y+20,36,24,0,0,7);
+  ctx.fill();
+  // dezenter Lichteinfall von oben (eine weiche Ellipse)
+  ctx.fillStyle='rgba(165,210,245,0.13)';
+  ctx.beginPath(); ctx.ellipse(x-16,y-24,32,13,-0.12,0,7); ctx.fill();
+  // Sandsockel, der mit dem Felsenkern verschmilzt (breit, unter dem Kern)
+  ctx.fillStyle='#c9b47e';
+  ctx.beginPath(); ctx.ellipse(x-12,y+34,44,12,0,0,7); ctx.fill();
+  ctx.fillStyle='rgba(2,20,34,0.18)';
+  ctx.beginPath(); ctx.ellipse(x-12,y+37,44,9,0,0,7); ctx.fill();
+  // Hoehleneingang: dunkles Maul am RECHTEN Rand des Felsens, genau auf
+  // der Bahn — die Bahn muendet sichtbar in die Hoehle, die Fische
+  // kommen aus ihr heraus
+  ctx.fillStyle='#04141f';
+  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,0,7); ctx.fill();
+  // Innerer Rand (Tiefen-Suggestion): heller Bogen auf der Felsenseite
+  ctx.strokeStyle='rgba(130,180,220,0.35)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,Math.PI*0.42,Math.PI*1.58); ctx.stroke();
+  // Feiner Schein in der Hoehle
+  const gg=ctx.createRadialGradient(x+30,y,2,x+30,y,28);
+  gg.addColorStop(0,'rgba(30,80,120,0.35)'); gg.addColorStop(1,'rgba(4,20,31,0)');
   ctx.fillStyle=gg;
-  ctx.beginPath(); ctx.ellipse(x,y,22,26,0,0,7); ctx.fill();
-  // Aufsteigende Blasen
-  for(let i=0;i<3;i++){
+  ctx.beginPath(); ctx.ellipse(x+30,y,26,30,0,0,7); ctx.fill();
+  // Aus der Hoehle aufsteigende Blasen
+  for(let i=0;i<4;i++){
     const ph=(time*0.5+i*0.37)%1;
-    const bx=x+6+Math.sin((time+i*2)*2)*4;
-    const by=y-6-ph*52;
+    const bx=x+32+Math.sin((time+i*2)*2)*4;
+    const by=y-8-ph*56;
     ctx.fillStyle='rgba(190,235,255,'+(0.5*(1-ph)).toFixed(3)+')';
     ctx.beginPath(); ctx.arc(bx,by,2+ph*2.4,0,7); ctx.fill();
   }
   ctx.restore();
 }
-/* Staghorn coral: curved, tapered branches. Two-pass strokes (dark shell +
-   light core) give volume; polyp bulbs cap the tips. Branch structure comes
-   from the seed (static per frame), the sway is animated. */
-function reefStaghorn(x,y,ang,len,depth,dark,light,T,seed){
-  if(depth<=0){
-    ctx.fillStyle=light;
-    ctx.beginPath(); ctx.arc(x,y,1.6,0,7); ctx.fill();
-    return;
-  }
-  const sway=Math.sin(T*1.2+seed+x*0.03)*0.05*depth;
-  const a2=ang+sway;
-  const nx=Math.cos(a2), ny=Math.sin(a2);
-  const px=-ny, py=nx;                       // perpendicular for the bend
-  const bend=Math.sin(seed*3.7+depth*1.9)*0.32*len;
-  const cx=x+nx*len*0.5+px*bend, cy=y+ny*len*0.5+py*bend;
-  const x2=x+nx*len+px*bend*0.6, y2=y+ny*len+py*bend*0.6;
-  ctx.lineCap='round';
-  ctx.strokeStyle=dark; ctx.lineWidth=depth*2.1;
-  ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(cx,cy,x2,y2); ctx.stroke();
-  ctx.strokeStyle=light; ctx.lineWidth=Math.max(1,depth*2.1-2.2);
-  ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(cx,cy,x2,y2); ctx.stroke();
-  const spread=0.45+((seed*13+depth*7)%3)*0.09;
-  reefStaghorn(x2,y2,a2-spread,len*0.72,depth-1,dark,light,T,seed+1.7);
-  reefStaghorn(x2,y2,a2+spread*0.85,len*0.7,depth-1,dark,light,T,seed+3.1);
-  if(depth===3) reefStaghorn(x2,y2,a2+0.08,len*0.6,depth-1,dark,light,T,seed+5.3);
-}
-/* Sea fan (gorgonian): a fan of curved ribbons with polyps + cross-links.
-   sc = groessen-skala, col = band-farbe (default orange). */
-function reefSeaFan(x,y,T,sc,col){
-  sc=sc||1; col=col||'rgba(255,151,112,0.8)';
-  ctx.save();
-  ctx.lineCap='round';
-  const sway=Math.sin(T*0.9+x*0.05)*0.04;
-  for(let i=0;i<7;i++){
-    const a=-Math.PI/2+(i-3)*0.24+sway;
-    const len=(26-Math.abs(i-3)*3)*sc;
-    const ex=x+Math.cos(a)*len, ey=y+Math.sin(a)*len;
-    const cx=x+Math.cos(a)*len*0.5-Math.sin(a)*(i-3)*2.2*sc;
-    const cy=y+Math.sin(a)*len*0.5+Math.cos(a)*(i-3)*2.2*sc;
-    ctx.strokeStyle=col; ctx.lineWidth=1.6*sc;
-    ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(cx,cy,ex,ey); ctx.stroke();
-    ctx.fillStyle='rgba(255,196,166,0.8)';
-    for(let k=1;k<=2;k++){
-      const t=k/3;
-      const qx=(1-t)*(1-t)*x+2*(1-t)*t*cx+t*t*ex;
-      const qy=(1-t)*(1-t)*y+2*(1-t)*t*cy+t*t*ey;
-      ctx.beginPath(); ctx.arc(qx,qy,0.9,0,7); ctx.fill();
-    }
-  }
-  ctx.strokeStyle=col.replace('0.8)','0.35)'); ctx.lineWidth=0.8;
-  for(let i=0;i<6;i++){
-    for(const t of [0.55,0.8]){
-      const a1=-Math.PI/2+(i-3)*0.24+sway, a2=-Math.PI/2+(i-2)*0.24+sway;
-      const l1=(26-Math.abs(i-3)*3)*sc, l2=(26-Math.abs(i-2)*3)*sc;
-      ctx.beginPath();
-      ctx.moveTo(x+Math.cos(a1)*l1*t, y+Math.sin(a1)*l1*t);
-      ctx.lineTo(x+Math.cos(a2)*l2*t, y+Math.sin(a2)*l2*t);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-/* Brain coral: dome with maze-like groove ridges. */
-function reefBrain(x,y,r){
-  ctx.save();
-  const grd=ctx.createLinearGradient(x,y-r,x,y+r*0.6);
-  grd.addColorStop(0,'#c3d478'); grd.addColorStop(1,'#7d9440');
-  ctx.fillStyle=grd;
-  ctx.beginPath(); ctx.ellipse(x,y,r,r*0.72,0,Math.PI,0); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle='rgba(64,84,26,0.75)'; ctx.lineWidth=1.4;
-  for(let i=1;i<=3;i++){
-    const rr=r*(1-i*0.22);
-    ctx.beginPath(); ctx.ellipse(x,y+i*1.4,rr,rr*0.72,0,Math.PI*1.12,Math.PI*1.88); ctx.stroke();
-  }
-  // Helle Oberkante für Volumen
-  ctx.strokeStyle='rgba(235,245,190,0.55)'; ctx.lineWidth=1.3;
-  ctx.beginPath(); ctx.ellipse(x,y,r*0.94,r*0.66,0,Math.PI*1.2,Math.PI*1.8); ctx.stroke();
-  ctx.restore();
-}
-/* Anemone: swaying tentacles with glowing tips. sc = groessen-skala. */
-function reefAnemone(x,y,col,T,seed,sc){
-  sc=sc||1;
-  ctx.save();
-  ctx.fillStyle='rgba(90,60,90,0.5)';
-  ctx.beginPath(); ctx.ellipse(x,y+2,5*sc,3*sc,0,0,7); ctx.fill();
-  ctx.lineCap='round'; ctx.lineWidth=1.3;
-  const n=9;
-  for(let i=0;i<n;i++){
-    const a=-Math.PI/2+(i-(n-1)/2)*0.30;
-    const sway=Math.sin(T*1.6+seed+i*0.7)*0.16;
-    const len=(9+((i*37)%4))*sc;
-    const a2=a+sway;
-    const ex=x+Math.cos(a2)*len, ey=y+Math.sin(a2)*len-2;
-    const cx=x+Math.cos(a)*len*0.55, cy=y+Math.sin(a)*len*0.55-3;
-    ctx.strokeStyle=col; ctx.globalAlpha=0.75;
-    ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(cx,cy,ex,ey); ctx.stroke();
-    ctx.globalAlpha=0.35; ctx.fillStyle=col;               // farbiger Schein
-    ctx.beginPath(); ctx.arc(ex,ey,2.6,0,7); ctx.fill();
-    ctx.globalAlpha=0.95; ctx.fillStyle='#eafff2';
-    ctx.beginPath(); ctx.arc(ex,ey,1.1,0,7); ctx.fill();
-  }
-  ctx.globalAlpha=1;
-  ctx.restore();
-}
-/* ================= Korallen an der Laufbahn (D12) =================
-   Die Korallen wachsen aus dem Bahn-Boden statt als Insel daneben:
-   vorab berechnete, deterministische Bewuchs-Bueschel entlang des Pfades
-   (dichter gegen das Ziel-Riff hin). Sandhuellen + Korallenbrocken
-   lassen sie mit der Sandbahn verschmelzen, und ein sanftes Wiegen laesst
-   alles wie Wasserpflanzen schwimmen. */
-const CORAL_COLS=[
-  ['#e0567f','#ff8fb0'],['#9a5fe0','#c9a2ff'],['#e0704a','#ffb08a'],
-  ['#d84a6a','#ff9db4'],['#7a4fd0','#b795f0']
-];
-const FAN_COLS=['rgba(255,151,112,0.8)','rgba(255,120,150,0.8)','rgba(255,170,120,0.8)'];
-const ANEM_COLS=['#7de08a','#6fd8e8','#ff9fc0','#c9a2ff'];
-const RUBBLE_COLS=['rgba(255,214,224,0.8)','rgba(240,230,205,0.85)','rgba(214,178,255,0.7)','rgba(255,190,160,0.75)'];
-const PATH_CORALS=(function(){
-  let seed=9137;
-  const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
-  const pick=a=>a[Math.floor(rnd()*a.length)];
-  const mkClump=(x,y,sc,ms)=>{
-    const plants=[];
-    const n=1+(rnd()<0.6?1:0)+(rnd()<0.3?1:0);
-    for(let i=0;i<n;i++){
-      const r=rnd();
-      const kind=r<0.45?'stag':r<0.7?'anem':r<0.9?'fan':'brain';
-      plants.push({kind, dx:(rnd()-0.5)*15*sc, dy:(rnd()-0.5)*9*sc,
-        sc:sc*(0.8+rnd()*0.4), seed:rnd()*9,
-        col:pick(CORAL_COLS), fan:pick(FAN_COLS), anem:pick(ANEM_COLS)});
-    }
-    plants.sort((p,q)=>p.dy-q.dy);          // hinten nach vorne malen
-    const rubble=[];
-    const nr=3+Math.floor(rnd()*4);
-    for(let i=0;i<nr;i++) rubble.push({dx:(rnd()-0.5)*26*sc,dy:(rnd()-0.5)*15*sc,r:0.8+rnd()*1.5,c:pick(RUBBLE_COLS)});
-    return {x,y,sc,plants,rubble,mr:(12+rnd()*6)*sc*(ms||1)};
-  };
-  const road=[], garden=[];
-  // 1) Bewuchs entlang der Bahn: an den Bahnraendern, stellenweise
-  //    durchbrechend; dichter gegen das Ziel hin
-  for(let s=0;s<PATH.length-1;s++){
-    const a=PATH[s], b=PATH[s+1];
-    const L=Math.hypot(b.x-a.x,b.y-a.y);
-    const ux=(b.x-a.x)/L, uy=(b.y-a.y)/L, nx=-uy, ny=ux;
-    const start=(s===0)?140:40;
-    let d=start, k=0;
-    while(d<L-34){
-      const nearGoal=(s===PATH.length-2);
-      const gap=(nearGoal?56:80)+((d*13)%23);
-      const side=(k%2===0)?1:-1;
-      const onPath=rnd()<0.3;
-      const off=onPath?(rnd()-0.5)*10:side*(15+rnd()*8);
-      const px=a.x+ux*d+nx*off, py=a.y+uy*d+ny*off;
-      road.push(mkClump(px,py,(nearGoal?0.95:0.7)+rnd()*0.35));
-      d+=gap; k++;
-    }
-  }
-  // 2) Ziel-Riff: dichter Bueschel-Kranz UM das Pfadende — auf dem
-  //    Riff-Boden, der die harte Pfadkante ueberdeckt
+/* ================= Zielflagge + Vordergrund (D13, Aufgaben 2+3) =======
+   Das Korallenriff ist komplett entfernt: die Bahn endet wieder mit
+   einer normalen Zielflagge — Schachbrett-Ziellinie + zwei Wimpel.
+   Gezeichnet wird sie NACH den Gegnern (drawForeground), damit die
+   Fische bei der Ankunft unter der Flagge durchschwimmen koennen. */
+function drawGoalFlag(){
   const E=PATH[PATH.length-1];
-  const spots=[[-84,-20],[-56,-30],[-24,-22],[4,-32],[-72,14],[-44,20],[-12,18],[16,10],[-30,-4],[6,-6]];
-  for(const sp of spots){
-    garden.push(mkClump(Math.min(E.x+sp[0],950),E.y+sp[1],1.05+rnd()*0.45,0.75));
-  }
-  return {road,garden};
-})();
-function drawCoralClump(c){
-  const T=time;
+  const gx=E.x-30, gy=E.y;              // Ziellinie knapp vor dem Bahnende
   ctx.save();
-  // 1) Sandhuelle + weicher Schatten — der Bewuchs sitzt IM Bahn-Boden
-  ctx.fillStyle='rgba(2,20,34,0.16)';
-  ctx.beginPath(); ctx.ellipse(c.x,c.y+3,c.mr*1.2,c.mr*0.42,0,0,7); ctx.fill();
-  ctx.fillStyle='#dcc98f';
-  ctx.beginPath(); ctx.ellipse(c.x,c.y+1,c.mr,c.mr*0.4,0,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(c.x+c.mr*0.45,c.y+2,c.mr*0.6,c.mr*0.26,0.2,0,7); ctx.fill();
-  ctx.fillStyle='rgba(246,236,203,0.5)';
-  ctx.beginPath(); ctx.ellipse(c.x-c.mr*0.25,c.y-0.5,c.mr*0.55,c.mr*0.2,0,0,7); ctx.fill();
-  // 2) Korallenbrocken — Riff-Schutt mischt sich unter die Sandkoerner
-  for(const rb of c.rubble){
-    ctx.fillStyle=rb.c;
-    ctx.beginPath(); ctx.arc(c.x+rb.dx,c.y+rb.dy,rb.r,0,7); ctx.fill();
+  // Schachbrett-Ziellinie ueber die gesamte Bahnbreite
+  const sq=7.5;
+  for(let i=-4;i<4;i++){
+    for(let k=0;k<2;k++){
+      ctx.fillStyle=((i+k)%2===0)?'rgba(240,246,250,0.92)':'rgba(30,44,58,0.92)';
+      ctx.fillRect(gx-7.5+k*sq, gy+i*sq, sq, sq);
+    }
   }
-  // 3) Bewuchs — das ganze Bueschel wiegt sich langsam wie eine
-  //    Wasserpflanze (zusaetzlich zur animierten Zweig-Bewegung)
-  const sway=Math.sin(T*0.8+c.x*0.045+c.y*0.03)*0.04;
-  ctx.translate(c.x,c.y); ctx.rotate(sway); ctx.translate(-c.x,-c.y);
-  for(const p of c.plants){
-    const px=c.x+p.dx, py=c.y+p.dy;
-    if(p.kind==='stag'){
-      reefStaghorn(px,py,-Math.PI/2+((p.seed%1)-0.5)*0.8,14*p.sc,p.sc>0.95?3:2,p.col[0],p.col[1],T,p.seed);
-    } else if(p.kind==='fan') reefSeaFan(px,py,T,0.75*p.sc,p.fan);
-    else if(p.kind==='anem') reefAnemone(px,py,p.anem,T,p.seed,0.8*p.sc);
-    else reefBrain(px,py,6.5*p.sc);
+  // Zwei Maste mit wehenden Wimpeln ausserhalb der Bahn (oben + unten)
+  for(const s of [-1,1]){
+    const py=gy+s*34;
+    ctx.fillStyle='rgba(2,20,34,0.3)';
+    ctx.beginPath(); ctx.ellipse(gx,py+2,5,2.4,0,0,7); ctx.fill();
+    ctx.strokeStyle='#9db4c9'; ctx.lineWidth=3.6; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(gx,py); ctx.lineTo(gx,py+s*22); ctx.stroke();
+    ctx.fillStyle='#e8c86a';
+    ctx.beginPath(); ctx.arc(gx,py+s*22,2.2,0,7); ctx.fill();
+    const wv=Math.sin(time*2.4+s)*2.5;
+    ctx.fillStyle=s<0?'#ff7d9c':'#7de08a';
+    ctx.beginPath();
+    ctx.moveTo(gx,py+s*22);
+    ctx.lineTo(gx+13,py+s*26+wv);
+    ctx.lineTo(gx,py+s*30);
+    ctx.closePath(); ctx.fill();
   }
   ctx.restore();
 }
-function drawPathCorals(){ for(const c of PATH_CORALS.road) drawCoralClump(c); }
-/* Ziel: die Sandbahn laeuft am Ende weich in einen dichten Korallen-
-   Garten ueber — Sandlappen + Schrott-Faecher lassen die Bahn auslaufen,
-   Biolumineszenz-Schein + Blasen markieren das Ziel. Keine Insel mehr. */
-function drawReefGarden(){
-  const T=time, E=PATH[PATH.length-1];
-  const gx=E.x-14, gy=E.y;
-  ctx.save();
-  // 0) Riff-Boden: unregmaessige, geschichtete Sandflecken (mehrere
-  //    ueberlagerte, leicht rotierte Ellipsen statt einer perfekten
-  //    Ellipse), zur Bahn hin verschoben — kein floating platform mehr,
-  //    der Innenkern deckt die harte Pfadkante (Rand + Rund-Kappe) ab
-  const fy=gy-8;
-  ctx.fillStyle='rgba(216,198,142,0.30)';
-  ctx.beginPath(); ctx.ellipse(gx+8,fy-2,100,40,-0.06,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx-44,fy+4,58,28,0.1,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx+52,fy-8,52,26,-0.12,0,7); ctx.fill();
-  ctx.fillStyle='rgba(220,203,148,0.58)';
-  ctx.beginPath(); ctx.ellipse(gx+4,fy,80,32,0.04,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx-36,fy+2,48,22,-0.08,0,7); ctx.fill();
-  ctx.fillStyle='#d8c795';
-  ctx.beginPath(); ctx.ellipse(gx,fy+2,62,26,0,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx-30,fy+4,40,18,0.08,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx+32,fy-2,38,18,-0.1,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx-10,fy+14,56,20,0.04,0,7); ctx.fill();
-  ctx.fillStyle='#e0d09e';
-  ctx.beginPath(); ctx.ellipse(gx-4,fy,48,20,0.05,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx+26,fy+2,30,14,-0.06,0,7); ctx.fill();
-  // Sandkoerner im Riff-Boden (dichter zum Ziel hin, wie Pfad-Speckles)
-  ctx.fillStyle='rgba(148,126,78,0.5)';
-  for(let i=0;i<24;i++){
-    const sx=gx-70+((i*61)%140), sy=fy-24+((i*37)%52);
-    ctx.beginPath(); ctx.arc(sx,sy,0.8+((i*7)%3)*0.4,0,7); ctx.fill();
-  }
-  // 1) Sandlappen: weiche Zungen, die aus dem Riff-Boden zurueck auf die
-  //    Bahn greifen — die Bahn "woechst" weich ins Riff hinein
-  ctx.fillStyle='#e8d9a8';
-  ctx.beginPath(); ctx.ellipse(gx-58,gy-8,32,13,-0.12,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx-72,gy+6,22,10,-0.08,0,7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(gx+40,gy-6,26,11,0.1,0,7); ctx.fill();
-  // 2) Schrott-Faecher: Korallenbrocken dichten sich zum Ziel hin an
-  for(let i=0;i<34;i++){
-    const t=i/34;
-    const sx=gx-84+t*104+((i*37)%15)-7;
-    const sy=gy+((i*53)%40)-20;
-    ctx.fillStyle=RUBBLE_COLS[i%RUBBLE_COLS.length];
-    ctx.globalAlpha=0.3+0.55*t;
-    ctx.beginPath(); ctx.arc(sx,sy,0.9+((i*7)%3)*0.5,0,7); ctx.fill();
-  }
-  ctx.globalAlpha=1;
-  // 3) Biolumineszenz-Schein (Ziel-Markierung, weich pulsierend)
-  const pulse=0.5+0.5*Math.sin(T*1.4);
-  const gg=ctx.createRadialGradient(gx,gy-8,4,gx,gy-8,84);
-  gg.addColorStop(0,'rgba(125,224,200,'+(0.13+0.08*pulse).toFixed(3)+')');
-  gg.addColorStop(0.55,'rgba(150,150,255,'+(0.07+0.05*pulse).toFixed(3)+')');
-  gg.addColorStop(1,'rgba(150,140,255,0)');
-  ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(gx,gy-8,84,0,7); ctx.fill();
-  // 4) Dichter Bueschel-Kranz (das Riff selbst)
-  for(const c of PATH_CORALS.garden) drawCoralClump(c);
-  // 5) Aus dem Riff aufsteigende Blasen
-  for(let i=0;i<4;i++){
-    const ph=(T*0.35+i*0.25)%1;
-    const bx=gx-14+i*10+Math.sin(T*1.3+i*2.2)*5;
-    const by=gy-14-ph*60;
-    ctx.fillStyle='rgba(190,235,255,'+(0.5*(1-ph)).toFixed(3)+')';
-    ctx.beginPath(); ctx.arc(bx,by,1.6+ph*2.4,0,7); ctx.fill();
-  }
-  // 6) Plankton-Funkeln
-  for(let i=0;i<6;i++){
-    const ph=(T*0.22+i*0.13)%1;
-    const sx=gx-40+((i*67)%84)+Math.sin(T*0.8+i)*6;
-    const sy=gy-8-ph*64;
-    const a=0.45*(1-ph)*Math.abs(Math.sin(T*2+i*1.3));
-    ctx.fillStyle='rgba(200,255,240,'+a.toFixed(3)+')';
-    ctx.beginPath(); ctx.arc(sx,sy,1.1,0,7); ctx.fill();
-  }
-  ctx.restore();
+/* Vordergrund-Deko — wird in der Hauptschleife NACH den Gegnern
+   gezeichnet (Start-Felsen + Zielflagge). */
+function drawForeground(){
+  drawCaveStart(26,140);
+  drawGoalFlag();
 }
 function shade(hex,amt){
   const n=parseInt(hex.slice(1),16);
@@ -1678,6 +1602,7 @@ const AXOLOTL_MORPHS={
   ice:{gillTip:'#9fd8ff',gillFil:'#e2f4ff',belly:'rgba(240,250,255,0.66)',speckle:null},
   spark:{gillTip:'#ffb14e',gillFil:'#ffd9a0',belly:'rgba(255,248,220,0.6)',speckle:'rgba(150,100,20,0.35)'},
   ink:{gillTip:'#c9a6ff',gillFil:'#e2d2ff',belly:'rgba(226,214,245,0.4)',speckle:'rgba(35,20,65,0.45)'},
+  prisma:{gillTip:'#54f0dd',gillFil:'#b8fff4',belly:'rgba(215,255,250,0.55)',speckle:null},
   nacht:{gillTip:'#8f7ad8',gillFil:'#b39dff',belly:'rgba(190,170,255,0.25)',speckle:'rgba(200,180,255,0.8)'},
 };
 function drawAxolotl(x,y,color,angle,scale,typeKey,phase,attack){
@@ -1841,30 +1766,14 @@ function drawAxolotl(x,y,color,angle,scale,typeKey,phase,attack){
       ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.3;
       ctx.beginPath(); ctx.moveTo(-11.6,-13.4); ctx.lineTo(-6.6,-11.4); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(11.6,-13.4); ctx.lineTo(6.6,-11.4); ctx.stroke();
-      if(typeKey==='bubble'){
-        // O-shaped mouth — blowing a bubble (authentic feeding/attack pout)
-        ctx.fillStyle='#2b2320';
-        ctx.beginPath(); ctx.ellipse(0,-0.4,2.4,2.9,0,0,7); ctx.fill();
-      } else if(typeKey==='ice'){
-        // Gritted jagged ice mouth
-        ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.2;
-        ctx.beginPath();
-        ctx.moveTo(-4.5,-0.4); ctx.lineTo(-2,-2); ctx.lineTo(0.5,-0.2);
-        ctx.lineTo(3,-1.8); ctx.lineTo(4.5,-0.4);
-        ctx.stroke();
-      } else if(typeKey==='spark'){
-        // Wide-open yelling mouth (clearly open, not a smile)
-        ctx.fillStyle='#2b2320';
-        ctx.beginPath(); ctx.ellipse(0,-0.2,3.6,2.7,0,0,7); ctx.fill();
-        ctx.fillStyle='rgba(255,255,255,0.35)';
-        ctx.beginPath(); ctx.ellipse(-1,-1,1,0.6,-0.4,0,7); ctx.fill();
-      } else if(typeKey==='ink'){
-        // Snarl: raised-center scowl line with one small fang
-        ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.25;
-        ctx.beginPath(); ctx.moveTo(-5,0.8); ctx.quadraticCurveTo(0,-1.6,5,0.4); ctx.stroke();
-        ctx.fillStyle='#fff';
-        ctx.beginPath(); ctx.moveTo(2.4,0.2); ctx.lineTo(4.4,-0.2); ctx.lineTo(3.3,2.2); ctx.closePath(); ctx.fill();
-      }
+      // D13 (Aufgabe 7): EINHEITLICHER Angriffs-Mund fuer ALLE
+      // Projektil-Axolotls — ein geoeffnetes "O" (wie ein blasender
+      // Blasen-Pout). Der Nacht-Axolotl nimmt einen eigenen Look an
+      // (separater Zweig oben) und verschiessst keine Projektile.
+      ctx.fillStyle='#2b2320';
+      ctx.beginPath(); ctx.ellipse(0,-0.4,2.6,3.1,0,0,7); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.ellipse(-0.8,-1.3,0.8,1.1,-0.35,0,7); ctx.fill();
     } else {
       // The wide mouth line typical for axolotls (always "smiling")
       ctx.strokeStyle='#2b2320'; ctx.lineWidth=1.25;
@@ -2166,13 +2075,16 @@ function drawEffects(dt){
       ctx.fillRect(0,-w/6,f.len,w/3);
       ctx.restore();
     } else if(f.kind==='blackhole'){
-      // Schwarzes Loch: dunkler Sog mit lila Akkretionsscheibe
+      // Schwarzes Loch: dunkler Sog mit lila Akkretionsscheibe.
+      // D13 (Aufgabe 4): lokaler — Radius ist auf 84 gedeckelt und die
+      // Deckkraft ist weicher, damit die Faehigkeit nicht mehr die
+      // ganze Oberflaeche abdunkelt/blendet.
       const prog=1-f.t/0.9;                 // 0 → 1
-      const rad=f.r*Math.min(1,prog*2.2);   // expandiert schnell
+      const rad=Math.min(f.r,84)*Math.min(1,prog*2.2); // expandiert schnell
       ctx.save();
-      ctx.globalAlpha=Math.min(1,f.t*3);
+      ctx.globalAlpha=Math.min(1,f.t*3)*0.85;
       const grd=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,Math.max(1,rad));
-      grd.addColorStop(0,'#05030c'); grd.addColorStop(0.55,'#1a1030'); grd.addColorStop(1,'rgba(90,60,180,0)');
+      grd.addColorStop(0,'rgba(5,3,12,0.88)'); grd.addColorStop(0.55,'rgba(26,16,48,0.45)'); grd.addColorStop(1,'rgba(90,60,180,0)');
       ctx.fillStyle=grd;
       ctx.beginPath(); ctx.arc(f.x,f.y,Math.max(1,rad),0,7); ctx.fill();
       // rotierende Akkretionsringe
@@ -2275,6 +2187,10 @@ function loop(now){
   for(const t of towers) drawTower(t);
   const sorted=enemies.slice().sort((a,b)=>a.traveled-b.traveled);
   for(const e of sorted) drawEnemy(e);
+  // D13: Vordergrund (Start-Felsen + Zielflagge) NACH den Gegnern —
+  // Fische kommen hinter dem Felsen hervor und schwimmen unter der
+  // Zielflagge durch
+  drawForeground();
   drawProjectiles();
   drawEffects(dt);
   drawPlacement();

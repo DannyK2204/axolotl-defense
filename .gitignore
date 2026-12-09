@@ -2,3 +2,6 @@
 netlify/
 netlify.toml
 server.ps1
+
+# Handover-Dokument mit Raw-Tokens (Secrets bleiben lokal, AGENTS.md 13.4)
+axolotl-defense-uebergabe.txt

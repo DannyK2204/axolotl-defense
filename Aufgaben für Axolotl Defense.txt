@@ -1,0 +1,28 @@
+Aufgaben für Axolotl Defense
+
+1. Das eis und prisma axo sehen von der farbe her gleich aus. mache das prisma axo cyan farbend. 
+
+2. die start linie sieht auch unfertig aus. die fahrbahn fängt nicht    
+   am bildschirm rand an. die fische sollen aus einem felsen heraus schwimmen. der felsen liegt quasi auf der bahn und ragt aus dem bildschirmrand ins bild   
+   ein. als wenn die aus einer höhle kommen würden. 
+
+3. entferne die korallen wieder von der Fahrbahn, es sollten nur welche ans ende. aber auch die sehen  
+   einfach zu viel aus. Entferne auch diese und ändere das ziel eInfaCh aUf eine normale ziel flagge unter der die fische dann durchschwimmen wenn sie am ziel
+   angkommen.
+
+4. das nacht axolotl ist zu stark: der sog effekt sollte nur bis zum fahrbahnrand gehen, also dass die fische nicht über den rand hinaus gesogen
+   werden können. außerdem blendet der fähigkeiten effekt die ganze oberfläche. ändere die animation. 
+
+5. entferne die licht und schatten kreise am meeresboden. die waren ursprünglich für die lichtbögen die wir ja geändert haben. füge stattdessen kleine meerestiere hinzu die über den boden karbbeln, krebse, Garnelen, Schildkröten und   sowas. nicht zu voll, es soll dezent aber belebt sein.
+
+6. entferne die Hintergrund musik komplett und ersatze sie durch sounds die es so unter wasser gibt. Geräusche von Meeres Bewohnern, ein blubbern, oder ähnliches.
+
+7. die wütenden münder sollen bei allen gleich aussehen, der O förmige mund der sich öffnet. Außer bei dem nacht axo, das verschießt keine Projektile.
+
+8. Füge ein Max Upgrade zu der Oberfläche für Verbesserungen hinzu damit man alle Upgrades mit einem klick kaufen kann (falls genügend Perlen)
+
+9. Entferne den text von der Oberfläche: Axolotl antippen/anklicken, dann auf eine freie Stelle tippen. Erneutes Antippen der Karte / Rechtsklick / Esc bricht ab. Fische, die das Korallenriff erreichen, kosten Leben!
+Fülle dafür den raum in dem die perlen, leben usw stehen mit größeren fenstern. Für Handy Oberfläche: Text ist eh nicht dort, also so lassen.Aber gerne flächen ebenfalls vergrößern damit mehr ausgefüllt ist.
+
+10. Wenn ich das Spiel mit aktivierter Auto Funktion beende und neustarte, fängt das spiel direkt mit Auto an obwohl ich noch keine axos platziert hab. passe das so an, dass bei Neustart die Auto Funktion deaktiviert ist.
+
