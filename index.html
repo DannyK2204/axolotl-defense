@@ -563,6 +563,14 @@ function reset(){
   placing=null; selected=null; gameOver=false;
   document.getElementById('overlay').style.display='none';
   updateHUD(); refreshCards(); closePanel();
+  // D14c (Aufgabe 21): Start-Button zuruecksetzen. doGameOver()
+  // passiert mitten in der Welle; der Button steht dann auf
+  // "Welle X laeuft..." und ist disabled. Ohne diesen Reset
+  // bleibt er nach "Nochmal spielen" / dem Neu-Start-Button so:
+  // graue Flaeche mit alter Wellen-Anzeige, Welle 1 laesst sich
+  // nicht starten - erst ein Browser-Reload hat geholfen.
+  const sb=document.getElementById('startBtn');
+  sb.disabled=false; sb.textContent='▶ Welle 1 starten';
 }
 function restart(){ reset(); }
 

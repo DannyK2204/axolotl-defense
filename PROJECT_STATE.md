@@ -291,6 +291,14 @@ D14/D14b):
   drawCaveStart — gemessen per curl ~05:00 CET. GET /api/scores ok
   (DNY L199 [alter Stand, 03:49Z], Danny L105, Tester L80, Idiot
   L73); GET /api/save ok.
+- **21) Game-Over-Neustart-Button (Nachtrag, gleicher Tag):** Nach
+  „Nochmal spielen" blieb der Start-Button disabled auf „🌊 Welle X
+  läuft…" (doGameOver passiert mitten in der Welle; reset()
+  stellte den Button nie wieder her — nur ein Reload half). Fix:
+  reset() setzt jetzt `startBtn.disabled=false` + „▶ Welle 1
+  starten". Browser-verifiziert: Game Over → Nochmal spielen →
+  Button ok → Welle 1 startet und laeuft durch; Pfad B (🔄-Button
+  2-Klick) ebenso; 0 JS-Fehler.
 
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
