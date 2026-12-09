@@ -832,16 +832,83 @@ function doGameOver(){
   clearSave(); // Run ist zu Ende — naechster Lauf fahrt frisch
 }
 
-/* ================= Highscore-System (global) ================= */
+/* ================= Highscore-System (global) =================
+   Cloud writes can fail (KV free tier = 1000 writes/day -> 503, or
+   plain network loss). Failed uploads used to be dropped silently.
+   Now every submission goes into a local queue first
+   (axoTdPendingScores); flushScores() only removes an entry after
+   the server confirmed it. Triggers: boot, tab becoming visible,
+   page hide, wave end. The reconcile step (GET /api/scores?name=,
+   reads are free) also re-uploads a local best the cloud never
+   received - that recovers scores lost while the daily write
+   quota was exhausted (incident 09.12: phone run never reached
+   the leaderboard). */
 const HS_API='/api/scores';
+const PQ_KEY='***';
 function getPlayerName(){ return localStorage.getItem('axoTdName')||''; }
+function readQueue(){
+  try{ const q=JSON.parse(localStorage.getItem(PQ_KEY)||'[]'); return Array.isArray(q)?q:[]; }
+  catch(e){ return []; }
+}
+function writeQueue(q){ try{ localStorage.setItem(PQ_KEY,JSON.stringify(q)); }catch(e){} }
+function enqueueScore(name,level){
+  if(!name||!(level>0)) return;
+  const q=readQueue().filter(function(e){ return e&&e.name&&e.level>0; });
+  const i=q.findIndex(function(e){ return String(e.name).toLowerCase()===String(name).toLowerCase(); });
+  if(i>=0){ if(level>q[i].level) q[i].level=level; }
+  else q.push({name:name,level:level});
+  while(q.length>10) q.shift();
+  writeQueue(q);
+}
+function dropQueued(name){
+  const k=String(name).toLowerCase();
+  writeQueue(readQueue().filter(function(e){ return String(e.name).toLowerCase()!==k; }));
+}
+let lastFlush=0;
+function flushScores(force){
+  const now=Date.now();
+  if(!force&&now-lastFlush<20000) return; // throttle: no write storms on rapid tab switches
+  lastFlush=now;
+  // Retry a pending cloud-save deletion first (see pendingClear below).
+  retryPendingClear();
+  // Job list: one job per queued name + the current local best as a
+  // reconcile candidate (catches losses from before the queue existed).
+  const jobs=[]; const seen={};
+  for(const e of readQueue()){
+    const k=String(e.name).toLowerCase();
+    if(seen[k]) continue;
+    seen[k]=1; jobs.push({name:e.name,level:e.level,queued:true});
+  }
+  const me=getPlayerName();
+  if(me&&best>0&&!seen[me.toLowerCase()]) jobs.push({name:me,level:best,queued:false});
+  if(!jobs.length) return;
+  let i=0;
+  const next=function(){
+    if(i>=jobs.length) return;
+    const job=jobs[i++];
+    // Free read: what does the cloud hold for this name right now?
+    fetch(HS_API+'?name='+encodeURIComponent(job.name)).then(function(r){ return r.json(); }).then(function(res){
+      const cloud=(res&&res.entry)?(res.entry.level|0):0;
+      if(job.level<=cloud){ // cloud already at least as good - job done
+        if(job.queued) dropQueued(job.name);
+        return next();
+      }
+      return fetch(HS_API,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name:job.name,level:job.level}),keepalive:true}).then(function(r){
+        // ok or 4xx (bad input - retrying cannot help): job done.
+        // 5xx (e.g. quota 503): entry stays, the next trigger retries.
+        if(r.ok||(r.status>=400&&r.status<500)){ if(job.queued) dropQueued(job.name); }
+        return next();
+      }).catch(function(){ return next(); }); // network down: queue stays
+    }).catch(function(){ return next(); });
+  };
+  next();
+}
 function submitScore(){
   const name=getPlayerName();
   if(!name||!best) return;
-  try{
-    fetch(HS_API,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:name,level:best})}).catch(function(){});
-  }catch(e){}
+  enqueueScore(name,best);
+  flushScores(true);
 }
 let nameOnOk=null;
 function askName(onOk,optional){
@@ -861,6 +928,7 @@ document.getElementById('nameOk').onclick=function(){
   closeNameModal();
   if(prev&&prev!==v&&round>0&&!gameOver) saveGame(); // Stand folgt unter dem neuen Namen
   loadSave();                                        // unter diesem Namen koennte ein Cloud-Stand liegen
+  flushScores(true);                                 // Rekord fuer den neuen Namen nachziehen
   const f=nameOnOk; nameOnOk=null;
   if(f) f();
 };
@@ -903,12 +971,32 @@ function saveGame(force){
   }catch(e){}
 }
 let lastCloudSave=0;
+/* A cloud deletion can fail like any write (quota 503 / network). The
+   pending deletion is remembered (axoTdPendingClear) until the server
+   confirms it: flushScores() retries it, and loadSave() must not offer
+   the stale cloud record as a restore candidate in the meantime. */
+const PC_KEY='***';
+function readPendingClear(){
+  try{ return JSON.parse(localStorage.getItem(PC_KEY)||'null'); }catch(e){ return null; }
+}
 function clearSave(){
   const name=getPlayerName();
   try{ localStorage.removeItem('axoTdSaveLocal'); }catch(e){}
   if(!name) return;
-  try{ fetch(SAVE_API,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({name,state:null,ts:Date.now()}),keepalive:true}).catch(function(){}); }catch(e){}
+  try{ localStorage.setItem(PC_KEY,JSON.stringify({name:name,ts:Date.now()})); }catch(e){}
+  pushPendingClear(name);
+}
+function pushPendingClear(name){
+  try{
+    fetch(SAVE_API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name,state:null,ts:Date.now()}),keepalive:true}).then(function(r){
+      if(r.ok){ try{ localStorage.removeItem(PC_KEY); }catch(e){} }
+    }).catch(function(){});
+  }catch(e){}
+}
+function retryPendingClear(){
+  const pc=readPendingClear();
+  if(pc&&pc.name) pushPendingClear(pc.name);
 }
 function restoreState(st){
   round=Math.max(0,(st.nextRound|0)-1);
@@ -952,8 +1040,16 @@ function loadSave(){
     restoreState(rec.state);
     return true;
   };
+  const pc=readPendingClear();
+  const clearPending=pc&&String(pc.name).toLowerCase()===String(name).toLowerCase();
   fetch(SAVE_API+'?name='+encodeURIComponent(name)).then(r=>r.json()).then(res=>{
     const cloud=(res&&res.ok&&res.state)?res:null;
+    if(clearPending){
+      // Cloud record for this name awaits deletion - do not offer it
+      // as a restore candidate; retryPendingClear() removes it.
+      if(local) apply(local);
+      return;
+    }
     if(cloud&&(!local||(cloud.ts||0)>=(local.ts||0))){
       try{ localStorage.setItem('axoTdSaveLocal',JSON.stringify({name,ts:cloud.ts,state:cloud.state})); }catch(e){}
       apply(cloud);
@@ -964,8 +1060,8 @@ function loadSave(){
     if(local) apply(local);
   });
 }
-window.addEventListener('pagehide',function(){ saveGame(true); });
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') saveGame(true); });
+window.addEventListener('pagehide',function(){ saveGame(true); flushScores(true); });
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') saveGame(true); else flushScores(); });
 
 function renderBoard(rows){
   const list=document.getElementById('boardList');
@@ -2296,6 +2392,7 @@ requestAnimationFrame(loop);
 // sonst den cloud-gespeicherten Spielstand anbieten
 if(!getPlayerName()) askName(null,true);
 else loadSave();
+flushScores(true); // catch up cloud losses (quota window, offline) at boot
 </script>
 </body>
 </html>

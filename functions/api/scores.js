@@ -34,8 +34,17 @@ export async function onRequest(context) {
   if (method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
   if (method === 'GET') {
-    const top = topOf(await loadScores(kv));
-    return Response.json(top, { headers: JSONH });
+    const all = await loadScores(kv);
+    // Single-entry lookup (GET /api/scores?name=X): reads are free
+    // against the 1000-writes/day quota, so the client can compare its
+    // local record with the cloud and only POST when the cloud value
+    // is actually lower.
+    const want = (new URL(request.url).searchParams.get('name') || '').trim().toLowerCase();
+    if (want) {
+      const entry = all.find((s) => String(s.name).toLowerCase() === want) || null;
+      return Response.json({ ok: true, entry }, { headers: JSONH });
+    }
+    return Response.json(topOf(all), { headers: JSONH });
   }
 
   if (method === 'POST') {
