@@ -312,10 +312,12 @@ const TOWERS = {
     range:115, rate:2.4, dmg:1,
     desc:'Schießt schnelle Blasen. Günstiger Klassiker.',
     A:{name:'Harte Blasen', icon:'💪', costs:[70,180,420],
-       lvDesc:['Schaden 2','Schaden 4','Schaden 10']},
+       lvDesc:['Schaden 2','Schaden 4','Schaden 17']},
     B:{name:'Blasenhagel', icon:'⚡', costs:[80,200,460],
        lvDesc:['Tempo +40%','Tempo +80%','Tempo +130%']},
-    applyA:(t,l)=>{ t.dmg=[1,2,4,10][l]; },
+    /* D14 (Aufgabe 20): Blasen = Einzelziel-Spezialist → hoechster
+       Einzelziel-DPS: Stufe 3 macht 17 Schaden (5,6/s x 17 = 95,2). */
+    applyA:(t,l)=>{ t.dmg=[1,2,4,17][l]; },
     applyB:(t,l)=>{ t.rate=[2.4,3.4,4.3,5.6][l]; },
   },
   ice:{
@@ -345,10 +347,12 @@ const TOWERS = {
     range:135, rate:0.7, dmg:8, splash:55,
     desc:'Tintenbomben mit Flächenschaden.',
     A:{name:'Schwarze Löcher', icon:'💪', costs:[300,620,1300],
-       lvDesc:['Schaden 14','Schaden 26','Schaden 70']},
+       lvDesc:['Schaden 14','Schaden 26','Schaden 58']},
     B:{name:'Große Tinte', icon:'💥', costs:[320,660,1400],
        lvDesc:['Mehr Flächeneffekt','Noch größer','Riesen-Explosion']},
-    applyA:(t,l)=>{ t.dmg=[8,14,26,70][l]; },
+    /* D14 (Aufgabe 20): Tinte = Flächenschaden → etwas niedrigerer
+       Einzelziel-DPS als Blasen (1,1/s x 58 = 63,8), dafuer Splash 150. */
+    applyA:(t,l)=>{ t.dmg=[8,14,26,58][l]; },
     applyB:(t,l)=>{ t.splash=[55,80,110,150][l]; t.rate=[0.7,0.8,0.9,1.1][l]; },
   },
   gift:{
@@ -398,7 +402,9 @@ const ETYPES = {
   goldfish:{name:'Goldfisch',      r:10, color:'#ffb347', fin:'#e07b1f', speed:100,
            hp:r=>0.8+(r-1)*0.85, reward:1,  dmg:1, from:3},
   puffer: {name:'Kugelfisch',      r:16, color:'#e8d44d', fin:'#b09a20', speed:36,
-           hp:r=>6+(r-1)*6,     reward:4,  dmg:3, from:6},
+           /* D14 (Aufgabe 20): HP-Wachstum 6 -> 5 pro Welle (die
+              Puffereien waren ab Welle ~95 der groesste DPS-Blocker). */
+           hp:r=>6+(r-1)*5,     reward:4,  dmg:3, from:6},
   minnow: {name:'Elritzen-Schwarm',r:7,  color:'#9ad0ec', fin:'#5d94b8', speed:130,
            hp:r=>0.7+(r-1)*0.5, reward:1,  dmg:1, from:10},
   panzer: {name:'Panzerfisch',     r:13, color:'#6e8fa8', fin:'#41607a', speed:45,
@@ -410,7 +416,12 @@ const ETYPES = {
   schwert:{name:'Schwertfisch',    r:12, color:'#c0d7e8', fin:'#7fa3c0', speed:150,
            hp:r=>2+(r-1)*1.0,   reward:2,  dmg:2, from:14},
   shark:  {name:'Haifisch-Boss',   r:27, color:'#8a9bb0', fin:'#5d6f85', speed:30,
-           hp:r=>200*Math.pow(1.65,Math.floor(r/10)-1), reward:50, dmg:15, from:10, boss:true},
+           /* D14 (Aufgabe 20): Boss-Balancing — Wachstum 1.65 -> 1.42
+              (exponentielle Kurv war ab Welle ~90 zu spitz; Haie werden
+              von den Tuermen ignoriert, solange Fische vorn schwimmen,
+              also ist effektive HP ~= 2-3x nominal) und Schaden 15 -> 12.
+              Die Anzahl pro Bosswelle kommt unten in genWave. */
+           hp:r=>200*Math.pow(1.42,Math.floor(r/10)-1), reward:50, dmg:12, from:10, boss:true},
 };
 
 /* ================= Zustand ================= */
@@ -556,9 +567,10 @@ function reset(){
 function restart(){ reset(); }
 
 /* ================= Wellen ================= */
-/* Schwierigkeit: moderater Midgame-Druck (ab Welle 15), starkes Endspiel (ab Welle 75).
-   So wird es nach Level 10 spürbar harder, aber Level 100 bleibt mit gutem Build schaffbar. */
-function waveHpMul(r){ return 1 + Math.max(0,r-15)*0.04 + Math.max(0,r-45)*0.02 + Math.max(0,r-75)*0.03; }
+/* Schwierigkeit (D14, Aufgabe 20): moderater Midgame-Druck (ab Welle 15),
+   starkes Endspiel (ab Welle 75) und ab Welle 120 eine zusaetzliche
+   Steigerung — "sehr zaehe, aber nicht unmoegliche" Endphase. */
+function waveHpMul(r){ return 1 + Math.max(0,r-15)*0.04 + Math.max(0,r-45)*0.02 + Math.max(0,r-75)*0.03 + Math.max(0,r-120)*0.05; }
 function waveSpdMul(r){ return 1 + Math.max(0,r-20)*0.005; }
 function genWave(r){
   const groups=[];
@@ -566,11 +578,11 @@ function genWave(r){
   groups.push({type:'fish', count:fishN, gap:Math.max(0.35,1.15-r*0.02), delay:0.5});
   if(r>=3) groups.push({type:'goldfish', count:3+Math.floor(r*0.8), gap:0.55, delay:3});
   if(r>=6) groups.push({type:'puffer', count:1+Math.floor(r*0.3), gap:1.7, delay:5});
-  if(r>=10) groups.push({type:'minnow', count:10+r*2, gap:0.18, delay:7});
+  if(r>=10) groups.push({type:'minnow', count:10+Math.floor(r*1.5), gap:0.18, delay:7});
   if(r>=12) groups.push({type:'panzer', count:1+Math.floor(r*0.4), gap:1.4, delay:4});
   if(r>=14) groups.push({type:'schwert', count:3+Math.floor(r*0.6), gap:0.55, delay:6});
   if(r>=25) groups.push({type:'qualle', count:1+Math.floor(r*0.25), gap:1.6, delay:5});
-  if(r%10===0) groups.push({type:'shark', count:1+Math.floor(r/25), gap:6, delay:9});
+  if(r%10===0) groups.push({type:'shark', count:1+Math.floor(r/30), gap:6, delay:9});
   const out=[];
   for(const g of groups) for(let i=0;i<g.count;i++) out.push({t:g.delay+i*g.gap, type:g.type});
   out.sort((a,b)=>a.t-b.t);

@@ -242,6 +242,49 @@ Verifikation: node --check gruen, 0 toten Referenzen, Browser-Tests
 (MAX/Muender/Clamp/Auto/Ambient), Welle-Regression 0 Fehler,
 Vision-Checks (Felsen/Flagge/Kreaturen).
 
+## Verifiziert 09.12 (10. Runde — Nutzer-Aufgaben 12-20)
+Nutzer hatte die Aufgabendatei ueberschrieben (20 Punkte; 1-11 waren
+schon erledigt). Umsetzung + Verifikation (Details: DECISIONS.md
+D14/D14b):
+- **12) MAX-Button-Bug:** Geld-Pruefung zaehlte doppelt
+  (`money<total+c`) — jetzt pro Stufe `money<c`. Browser-Test: alle
+  7 Typen maxen durchgehend (maxGone), exakt-genug-Fall 1500 Perlen
+  -> 3/3 Stufen + 30 Perlen Rest (alter Bug haette abgebrochen).
+- **13) Start-Felsen neu:** eckiger facettierter Felsen (Flat-Fill-
+  Facetten) + echtes Hoehlen-Maul mit Ueberhang/Randlicht, Fische
+  kommen hinter dem Eingang hervor (Vordergrund-Pass wie D13).
+  Canvas-Crop-Vision: 9/10 ("faceted stone, dark cave opening,
+  fish right behind the entrance").
+- **14) Ziellinie:** GOAL_X=934 (Zielflagge 12px vor dem Rand),
+  Leak-Event bei traveled>=GOAL_DIST (2364). Getestet: bei
+  traveled=2300 kein Leak, beim Ueberqueren lives-1 — Fische leaken
+  exakt an der Linie, nicht am Canvas-Rand.
+- **15) Gift 260 -> 370** (zwischen Tinte 330 und Prisma 420);
+  Desc-Texte "Ab Welle N" -> "Nach Welle N" (gift/prisma/nacht).
+- **16) Unlocks NACH der Stufe:** isLocked sperret zusaetzlich
+  `waveActive && round===u`. Getestet: Waehle der Stufenwelle
+  (59->60, 100->101) bleibt gesperrt, danach frei.
+- **17) Nacht 5000** Kaufpreis; Upgrades A[1000,2500,4500] +
+  B[1000,2200,3800] = **15000** gesamt (vorher 6450).
+- **18) Nacht-Max-Radius:** Stufe 3 nur noch range+=2 (Max 232,
+  -20%; Stufen 1-2 unveraendert).
+- **19) Nacht-Aggo-Gesicht** wie die anderen: runde Augen + Glanz-
+  punkte, schraege Brauen, dunkler O-Mund mit Leuchtrand.
+  Pixel-Scan: runde Augen (vert 20 vs horiz 11 px — keine Schlitze),
+  Mund 142 dunkle Pixel.
+- **20) Backup + Balance:** index_backup_r9.html (99385 B) + Tag
+  r9-stand. Headless-Simulation (simStep-Harness; Build-KI: 30
+  Coverage-Tuerme, Quotas, Teil-Upgrades): **Wellen 1-141 ohne
+  Leaks, 142-145 hart (-3/-6/-33/-39), Tod bei 146** — "ab 120
+  sehr zaehe, aber nicht unmoeglich"; guter Build erreicht ~150+.
+  Finale Werte: Bubble A-Max-Dmg 17 (95 DPS), Tinte 58 (64 DPS +
+  Splash), Shark 1.42^n / 12 dmg / 1+floor(r/30) Haie, Puffer
+  (r-1)*5, Minnow 10+floor(r*1.5), waveHpMul +0.05/Welle ab 120.
+  Iterationslog in D14b.
+- **Aufgabe 11 pixel-verifiziert (Nachtrag):** alle 6 Projektil-Axos
+  zeigen im Aggro-Zustand den O-Mund (184 dunkle Pixel vs 96 idle).
+- node --check gruen; 0 JS-Fehler in allen Browser-Sim-Laeufen.
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function

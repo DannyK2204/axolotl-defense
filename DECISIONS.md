@@ -193,3 +193,54 @@ Musik ohne Pfeifen, weisser Rand um Tintenfleck.** User-Feedback
    '0' + refreshAutoBtn(). Cloud-Fortsetzung bleibt (restoreState
    stellt die gespeicherte Einstellung wieder her). Verifiziert:
    nach Welle-Ende bleibt Auto aus.
+
+   **D14 (09.12): 10. Runde — Nutzer-Aufgabenliste (Aufgaben 12-20).**
+   Nutzer ueberschrieb die Aufgabendatei (jetzt 20 Punkte; 1-11 waren
+   schon in Runde 8/9 erledigt). Aufgaben 12-19 in Commit 15d97ed:
+   12) MAX-Button-Bug: `money<total+c` zaehlte doppelt (money sinkt bei
+   jedem Kauf, total nennt dieselbe Summe erneut) -> pro Stufe nur
+   `money<c`. Test exakt-genug: 1500 Perlen -> 3/3 Stufen + 30 Rest.
+   13) Start-Felsen neu: drawCaveStart — eckiger facettierter Felsen
+   (Polygon-Pfade + Flat-Fill-Facetten), Höhlen-Maul mit Ueberhang-
+   Lippe + Randlicht, Geroell, Blasen. Vision-Check 9/10.
+   14) Ziellinie: GOAL_X=934 (12px vor dem Canvas-Rand) + GOAL_DIST
+   (2364 = vorschnell berechnete Distanz bis zur Linie); Leak-Event
+   feuert bei traveled>=GOAL_DIST statt wp>=PATH.length — Fische
+   leaken exakt beim Ueberqueren der Ziellinie.
+   15) Gift 260 -> 370 (zwischen Tinte 330 und Prisma 420).
+   16) Unlocks NACH der Stufe: isLocked sperrt zusaetzlich
+   `waveActive && round===u` — Nacht ist z.B. WHREND Welle 100 noch
+   gesperrt, ab Build-Phase/Welle 101 frei.
+   17) Nacht: Kauf 500 -> 5000; Upgrades A[1000,2500,4500] +
+   B[1000,2200,3800] = 15000 gesamt (vorher 6450).
+   18) Nacht-Max-Radius: Stufe 3 range+=60 -> range+=2 (Max 232,
+   -20%; Stufen 1-2 unveraendert).
+   19) Nacht-Aggo-Gesicht wie andere: runde Augen + weisse Glanz-
+   punkte, schraege Augenbrauen, O-Mund dunkel + Leuchtrand.
+   20) Backup + Balance (siehe unten).
+
+   **D14b (09.12): Aufgabe 20 — Balancing per Headless-Simulation.**
+   Sicherungskopie: index_backup_r9.html (99385 B) + Git-Tag
+   r9-stand auf c193ee6 (Runde-9-Stand, wiederherstellbar).
+   Simulations-Harness: window.simStep treibt Spawn/Updates manuell
+   (rAF pausiert im hidden Tab); Build-KI = 30 Coverage-Slots,
+   Quotas bubble8/ice2/spark6/ink7/gift2/prisma3/nacht2, Teil-
+   Upgrades (eine Stufe) + MAX wenn alles bezahlbar.
+   FINALE Werte: Bubble A-Max-Dmg 10 -> 17 (95 DPS, staerkster
+   Einzelzielschaden); Tinte A-Max 70 -> 58 (64 DPS + Splash 150 —
+   Nutzer-Vorgabe: Tinte/Gift "etwas weniger" als Bubble, weil
+   Flaechenschaden); Puffer-HP (r-1)*6 -> *5; Minnow-Anzahl
+   10+r*2 -> 10+floor(r*1.5); waveHpMul zusaetzlich +0.05/Welle
+   ab 120 ("sehr zaehe" Endphase); Haifisch-Boss: Wachstum
+   1.65 -> 1.42, Schaden 15 -> 12, Anzahl 1+floor(r/25) ->
+   1+floor(r/30). WICHTIG: Bosse bekommen KEINEN waveHpMul
+   (spawnEnemy: d.boss?1:waveHpMul) und werden vom Targeting
+   ignoriert, solange Fische vorn schwimmen -> effektive HP ~=
+   2-3x nominal; deshalb blieb die Kurve flacher.
+   SIM-ERGEBNIS (30 Tuerm, alle maxed): Wellen 1-141 OHNE Leaks,
+   142-145 hart (-3/-6/-33/-39), Tod bei Welle 146 — "steigende
+   Schwierigkeit, ab 120 sehr zaehe, aber nicht unmoeglich"; ein
+   guter Build erreicht ~150+. Iterationslog: 1.48 starb noch bei
+   144 (Welle 140: -63, alle 5 Haie leakten); 1.42 -> Welle 140
+   clean. Fruehere Iterationen (26 Slots, aeltere Werte) starben
+   bei 100/110/120 — die 30-Slot-Erweiterung war der Brocken.
