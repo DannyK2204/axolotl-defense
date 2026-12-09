@@ -298,7 +298,27 @@ D14/D14b):
   reset() setzt jetzt `startBtn.disabled=false` + „▶ Welle 1
   starten". Browser-verifiziert: Game Over → Nochmal spielen →
   Button ok → Welle 1 startet und laeuft durch; Pfad B (🔄-Button
-  2-Klick) ebenso; 0 JS-Fehler.
+  2-Klick) ebenso; 0 JS-Fehler. Deploy 21d4fc9a, Live-Marker
+  „D14c (Aufgabe 21)" gemessen.
+- **KV-Schreiblimit (Nachtrag, gleicher Tag):** Cloud-Saves +
+  Highscore-POSTs liefen in 500/„error code: 1101". Ursache: KV
+  Free-Tier-Limit 1.000 Writes/Tag erreicht (Messung: REST-PUT →
+  429, Fehler 10048 „free usage limit for this operation for
+  today") —consumiert durch die Balance-Simulationen (~600-800
+  saveGame-Writes) + DNYs L199-Run (~200) + Tests. Reads liefen
+  weiter (GET 200). Fixes: (a) save.js/scores.js fangen Write-
+  Fehler ab → sauberes 503 `{ok:false,error:"kv_write_failed"}`
+  statt undurchsichtiger Worker-Exception (Deploy f6010db7, live
+  verifiziert: POST → 503-JSON, GET → 200); (b) index.html
+  debounced Cloud-Writes auf max. 1/5s (`lastCloudSave`; lokaler
+  Mirror + force/pagehide/visibilitychange immer sofort) —
+  browser-verifiziert: 5x Rapidfire → 1 POST, force → Beacon,
+  nach 6s Pause → wieder 1 POST. Limits-Reset zum UTC-Tagewechsel
+  (~02:00 MEZ); danach heilt alles selbst (last-write-wins). DNYs
+  L199 ist sicher gespeichert (03:49Z, vor Limit-Erreichung).
+  MERKFALL: Kuenftige Sim-Laeufe muessen saveGame stubben
+  (`window.saveGame=()=>{}`), damit die KV-Quota nicht wieder
+  gefressen wird.
 
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →

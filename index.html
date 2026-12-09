@@ -889,12 +889,20 @@ function saveGame(force){
   if(!name||gameOver) return;
   const st=serializeState(), ts=Date.now();
   try{ localStorage.setItem('axoTdSaveLocal',JSON.stringify({name,ts,state:st})); }catch(e){}
+  // KV free tier = 1000 writes/day. Jeder Upgrade-Klick schrieb
+  // bisher sofort in die Cloud — tiefe Runs frassen das Kontingent.
+  // Cloud-Writes sind jetzt max. 1 alle 5 s (lokaler Mirror bleibt
+  // immer aktuell); force (pagehide/visibilitychange) geht immer.
+  const now=Date.now();
+  if(!force && now-lastCloudSave<5000) return;
+  lastCloudSave=now;
   const body=JSON.stringify({name,state:st,ts});
   try{
     if(force&&navigator.sendBeacon) navigator.sendBeacon(SAVE_API,new Blob([body],{type:'application/json'}));
     else fetch(SAVE_API,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(function(){});
   }catch(e){}
 }
+let lastCloudSave=0;
 function clearSave(){
   const name=getPlayerName();
   try{ localStorage.removeItem('axoTdSaveLocal'); }catch(e){}
