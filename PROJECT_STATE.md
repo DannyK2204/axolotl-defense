@@ -284,6 +284,13 @@ D14/D14b):
 - **Aufgabe 11 pixel-verifiziert (Nachtrag):** alle 6 Projektil-Axos
   zeigen im Aggro-Zustand den O-Mund (184 dunkle Pixel vs 96 idle).
 - node --check gruen; 0 JS-Fehler in allen Browser-Sim-Laeufen.
+- **Deploy:** Push c193ee6..e492f41; CF-Deployment ad8b5cab
+  (created 2026-12-09T04:48:11Z) → **success**. Live-Site (104056 B)
+  enthaelt alle Marker: GOAL_X (3x), GOAL_DIST (2x),
+  Math.pow(1.42, cost:370, cost:5000, `waveActive && round===u`,
+  drawCaveStart — gemessen per curl ~05:00 CET. GET /api/scores ok
+  (DNY L199 [alter Stand, 03:49Z], Danny L105, Tester L80, Idiot
+  L73); GET /api/save ok.
 
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
