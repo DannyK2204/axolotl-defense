@@ -23,6 +23,11 @@
   Tester (80), Idiot (73), void6 (4), SpeicherTest (3) per
   Admin-DELETE entfernt; Board zeigt nur noch die echten Runs
   (DNY 199, Danny 199). Kein Code-Change (reine API-Aktion).
+  KORREKTUR (10.12, Nutzer): Idiot (73) und void6 (4) sollten
+  NICHT entfernt werden — per POST zurueckgeholt (Level exakt;
+  Server-Datum = heute, das Datum wird in der UI nicht
+  angezeigt). Board jetzt: DNY 199, Danny 199, Idiot 73,
+  void6 4.
 - 10.12 (12. Runde): Aufgaben 22-24 (D17): Start-Felsen weiter
   ausserhalb + Fische IM Maul sichtbar (Maul-Zweiteilung +
   Clip) + Felsen als Bausperre; Zieltor (zwei Fahnenstangen,
