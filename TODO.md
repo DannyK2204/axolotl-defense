@@ -19,6 +19,10 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 10.12 (Aufgabe 25): Bestenliste aufgeraeumt — Test-Eintraege
+  Tester (80), Idiot (73), void6 (4), SpeicherTest (3) per
+  Admin-DELETE entfernt; Board zeigt nur noch die echten Runs
+  (DNY 199, Danny 199). Kein Code-Change (reine API-Aktion).
 - 10.12 (12. Runde): Aufgaben 22-24 (D17): Start-Felsen weiter
   ausserhalb + Fische IM Maul sichtbar (Maul-Zweiteilung +
   Clip) + Felsen als Bausperre; Zieltor (zwei Fahnenstangen,
