@@ -290,3 +290,34 @@ Musik ohne Pfeifen, weisser Rand um Tintenfleck.** User-Feedback
    2.6-s-Timeout hebelt weiter automatich aus. Alle drei Fixes
    in der Browser-Emulation (390x844) verifiziert — Details:
    PROJECT_STATE "11. Runde".
+
+   **D17 (10.12): Aufgaben 22-24 — Start-Felsen, Zieltor,
+   Leak-Verhalten.** (22) Start-Felsen weiter ausserhalb des
+   linken Bildschirmrands (ROCK-Konstante, x 26->0) — mehr
+   Spielfeld. Der Hoehleneingang ist jetzt zweiteilig:
+   drawCaveMouth() zeichnet das dunkle Loch im HINTERGRUND-Pass
+   (vor den Gegnern), drawCaveStart() den Felsenkoerper im
+   VORDERGRUND-Pass mit AUSGESCHNITTENEM Eingang (evenodd-Clip)
+   — Fische sind beim Rauschwimmen IM Maul sichtbar (vorher
+   kamen sie erst "unter dem Felsen" heraus). canPlace() bekommt
+   eine elliptische Bausperre um den Felsen (rx100/ry94).
+   (23) Das Ziel ist ein TOR: zwei Fahnenstangen an den
+   Fahrbahnraendern (x-versetzt ±16px, damit sie als zwei
+   getrennte Stangen lesen; Basen gy-42/gy+42, 85px hoch,
+   goldene Kugelspitzen) und eine wellige Schachbrett-Fahne mit
+   pinker Umrandung, die zwischen ihren Spitzen UBER der
+   Fahrbahn schwebt — Fische schwimmen drunter durch; die
+   Schachbrett-Bodenlinie (Schadenslinie, D14) bleibt.
+   (24) Fische despawnen nicht mehr an der Ziellinie: der
+   Schaden feuert einmalig an der Linie (e.leaked-Flag), danach
+   schwimmt der Fisch in Richtung des letzten Segments weiter
+   und laeuft aus dem Bildschirm (x>W+70), wo er still
+   verschwindet. Nebeneffekt (akzeptiert): das Wellenende
+   (keine Gegner mehr) verzögert sich ~1-2 s, bis der letzte
+   geleakte Fisch rausgeschwommen ist. Verifiziert: canPlace-
+   Proben, Leak-Sampling (Leben 100->99 einmalig, Fisch
+   908->935(leaked)->962->990->1017->despawn), Pixel-Scan Ziel-
+   tor (Stangen 79/79, Fahne 10/10), Vision-Reads (Fisch im
+   Maul, Tor als zwei Stangen + schwebende Fahne), Live-Welle 1
+   (5 Fische aus der Hoehle, 0 JS-Fehler). Details: PROJECT_STATE
+   "12. Runde".

@@ -298,6 +298,9 @@ const GOAL_DIST = (function(){
   const P=PATH[PATH.length-2];
   return d + (GOAL_X - P.x); // das letzte Segment verlaeuft horizontal
 })();
+/* D17 (Aufgabe 22): Start-Felsen-Position — weiter ausserhalb des linken
+   Bildschirmrands (vorher x=26) damit mehr Spielfeld frei ist. */
+const ROCK={x:0,y:140};
 function distSeg(px,py,a,b){
   const dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy;
   let t = l2 ? ((px-a.x)*dx+(py-a.y)*dy)/l2 : 0;
@@ -670,16 +673,25 @@ function updateEnemies(dt){
       if(dist<=move){ e.x=tgt.x; e.y=tgt.y; e.traveled+=dist; move-=dist; e.wp++; }
       else { e.x+=dx/dist*move; e.y+=dy/dist*move; e.traveled+=move; move=0; }
     }
-    if(e.traveled>=GOAL_DIST){ /* D14 (Aufgabe 14): Das Durchschlupf-Event
-       feuert beim Ueberqueren der Ziellinie (knapp vor dem Rand) —
-       nicht erst, wenn der Fisch weit hinter dem Bahnende ist. */
-      enemies.splice(i,1);
+    if(e.traveled>=GOAL_DIST && !e.leaked){ /* D17 (Aufgabe 24, supersedes the
+       D14 instant despawn): the damage still fires at the goal line exactly
+       as before (one count per fish via e.leaked), but the fish is NOT
+       removed there — it keeps swimming off-screen (see below). */
+      e.leaked=true;
       lives -= e.def.dmg;
       SFX.leak();
       floats.push({x:W-90,y:PATH[PATH.length-2].y-24,txt:'-'+e.def.dmg+' ❤️',t:1.4,color:'#ff8d7e'});
       if(lives<=0){ lives=0; doGameOver(); }
       updateHUD();
     }
+    // D17 (Aufgabe 24): past the last waypoint the fish continues in the
+    // final segment's direction until it leaves the screen, then despawns.
+    while(move>0 && e.wp>=PATH.length){
+      const P1=PATH[PATH.length-2], P2=PATH[PATH.length-1];
+      const ox=P2.x-P1.x, oy=P2.y-P1.y, ol=Math.hypot(ox,oy)||1;
+      e.x+=ox/ol*move; e.y+=oy/ol*move; e.traveled+=move; move=0;
+    }
+    if(e.leaked && (e.x>W+70||e.y<-70||e.y>H+70)) enemies.splice(i,1);
   }
 }
 function damageEnemy(e,dmg,src){
@@ -701,6 +713,10 @@ function damageEnemy(e,dmg,src){
 function canPlace(x,y){
   if(x<24||x>W-24||y<24||y>H-24) return false;
   if(distPath(x,y)<44) return false;
+  // D17 (Aufgabe 22): no-build zone around the start rock — axolotls placed
+  // under it were invisible (the rock is drawn in the foreground pass).
+  const rx=(x-ROCK.x)/100, ry=(y-ROCK.y)/94;
+  if(rx*rx+ry*ry<1) return false;
   for(const t of towers) if(Math.hypot(t.x-x,t.y-y)<46) return false;
   return true;
 }
@@ -1662,13 +1678,25 @@ function drawPath(){
   // D13: Start-Felsen + Zielflagge kommen in den Vordergrund-Pass
   // (drawForeground nach den Gegnern) — die Bahn selbst endet nackig
 }
-/* Start (D14, Aufgabe 13): Ein ECKIGER, facettierter Felsen — keine
-   "dicke Kugel" mehr. Gerade Kanten + flache Facetten in drei Toenen
-   (Licht von oben) lesen sich als echter Stein. Am rechten Felsensaum
-   sitzt ein echtes Maul: ein dunkles Loch mit Ueberhang-Lippe und
-   Randlicht — aus diesem Eingang kommen die Fische. Gezeichnet wird
-   er NACH den Gegnern (drawForeground), damit sie hinter dem Felsen
-   herverschwimmen. */
+/* Start (D14, Aufgabe 13; D17, Aufgabe 22): ECKIGER facettierter Felsen —
+   keine "dicke Kugel" mehr — jetzt weiter ausserhalb des linken
+   Bildschirmrands (ROCK.x=0). Zweiteilung fuer "Fische schwimmen aus dem
+   Felsen": drawCaveMouth() laeuft im HINTERGRUND-Pass (vor den Gegnern,
+   dunkles Loch als Eingangshintergrund); drawCaveStart() laeuft im
+   VORDERGRUND-Pass (nach den Gegnern) mit AUSGESCHNITTENEM Eingang
+   (Clip), damit Fische im Maul sichtbar bleiben. */
+function drawCaveMouth(x,y){
+  ctx.save();
+  ctx.fillStyle='#030f18';
+  ctx.beginPath(); ctx.ellipse(x+40,y,30,34,0,0,7); ctx.fill();
+  const hg=ctx.createRadialGradient(x+40,y+5,2,x+40,y,32);
+  hg.addColorStop(0,'rgba(1,6,11,0.95)');
+  hg.addColorStop(0.72,'rgba(9,28,45,0.55)');
+  hg.addColorStop(1,'rgba(9,28,45,0)');
+  ctx.fillStyle=hg;
+  ctx.beginPath(); ctx.ellipse(x+40,y,30,34,0,0,7); ctx.fill();
+  ctx.restore();
+}
 function drawCaveStart(x,y){
   ctx.save();
   const P=(pts,col)=>{ // Polygon-Facette in Flat-Fill zeichnen
@@ -1677,6 +1705,13 @@ function drawCaveStart(x,y){
     for(let i=1;i<pts.length;i++) ctx.lineTo(x+pts[i][0],y+pts[i][1]);
     ctx.closePath(); ctx.fill();
   };
+  // D17 (Aufgabe 22): Eingang aus dem Vordergrund-Pass ausschneiden — der
+  // Felsen darf die Fische im Maul nicht mehr verdecken (vorher kamen sie
+  // "unter dem Felsen" raus, weil der ganze Koerper sie verbarg).
+  ctx.beginPath();
+  ctx.rect(x-260,y-260,520,520);
+  ctx.ellipse(x+40,y,30,34,0,0,7);
+  ctx.clip('evenodd');
   // Sandsockel unter dem Felsen
   ctx.fillStyle='rgba(2,20,34,0.28)';
   ctx.beginPath(); ctx.ellipse(x-6,y+44,58,13,0,0,7); ctx.fill();
@@ -1706,17 +1741,11 @@ function drawCaveStart(x,y){
   ctx.moveTo(x+26,y-8);  ctx.lineTo(x+40,y-38);
   ctx.moveTo(x+24,y+10); ctx.lineTo(x+34,y+40);
   ctx.stroke();
-  // ===== HoehlEINGANG: dunkles Loch am rechten Felsensaum, mittig auf
-  // der Bahn (exakte Bahnbreite) — echte Tiefte + Ueberhang + Randlicht
-  ctx.fillStyle='#030f18';
-  ctx.beginPath(); ctx.ellipse(x+40,y,23,28,0,0,7); ctx.fill();
-  const hg=ctx.createRadialGradient(x+40,y+5,2,x+40,y,30);
-  hg.addColorStop(0,'rgba(1,6,11,0.95)');
-  hg.addColorStop(0.72,'rgba(9,28,45,0.55)');
-  hg.addColorStop(1,'rgba(9,28,45,0)');
-  ctx.fillStyle=hg;
-  ctx.beginPath(); ctx.ellipse(x+40,y,23,28,0,0,7); ctx.fill();
-  // Ueberhang-Lippe ueber dem Eingang (schattet die Oeffnung an)
+  ctx.restore(); // Clip-Ende — ab hier wird VOLLSTAENDIG ueber den Fischen gezeichnet
+  ctx.save();
+  // Ueberhang-Lippe ueber dem Eingang (schattet die Oeffnung an; das dunkle
+  // Loch selbst laeuft jetzt in drawCaveMouth — HINTERgrund-Pass, groesser:
+  // rx30/ry34 passend zum Clip-Ausschnitt)
   P([[22,-27],[52,-23],[58,-9],[30,-15]],'#16293c');
   // Randlicht: heller Bogen am unteren linken Rand des Mauls (Licht
   // der sandigen Bahn faellt auf die Felsenkante)
@@ -1735,16 +1764,17 @@ function drawCaveStart(x,y){
   }
   ctx.restore();
 }
-/* ================= Zielflagge + Vordergrund (D13, Aufgaben 2+3) =======
-   Das Korallenriff ist komplett entfernt: die Bahn endet wieder mit
-   einer normalen Zielflagge — Schachbrett-Ziellinie + zwei Wimpel.
-   Gezeichnet wird sie NACH den Gegnern (drawForeground), damit die
-   Fische bei der Ankunft unter der Flagge durchschwimmen koennen. */
+/* ================= Zielflagge + Vordergrund (D13; D17 Aufgabe 23) ======
+   Ziel-TOR: zwei Fahnenstangen, die an den Fahrbahnraendern stehen
+   (oben gy-50, unten gy+50), und eine Schachbrett-Fahne, die zwischen
+   ihren Spitzen UBER der Fahrbahn schwebt — die Fische schwimmen
+   drunter durch (Vordergrund-Pass nach den Gegnern). Die Schachbrett-
+   Ziellinie am Boden bleibt (Schadenslinie, D14). */
 function drawGoalFlag(){
   const E=PATH[PATH.length-1];
   const gx=GOAL_X, gy=E.y;             // D14: Ziellinie direkt vor dem Rand
   ctx.save();
-  // Schachbrett-Ziellinie ueber die gesamte Bahnbreite
+  // Schachbrett-Ziellinie ueber die gesamte Bahnbreite (unverandert)
   const sq=7.5;
   for(let i=-4;i<4;i++){
     for(let k=0;k<2;k++){
@@ -1752,29 +1782,64 @@ function drawGoalFlag(){
       ctx.fillRect(gx-7.5+k*sq, gy+i*sq, sq, sq);
     }
   }
-  // Zwei Maste mit wehenden Wimpeln ausserhalb der Bahn (oben + unten)
-  for(const s of [-1,1]){
-    const py=gy+s*34;
-    ctx.fillStyle='rgba(2,20,34,0.3)';
-    ctx.beginPath(); ctx.ellipse(gx,py+2,5,2.4,0,0,7); ctx.fill();
-    ctx.strokeStyle='#9db4c9'; ctx.lineWidth=3.6; ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(gx,py); ctx.lineTo(gx,py+s*22); ctx.stroke();
-    ctx.fillStyle='#e8c86a';
-    ctx.beginPath(); ctx.arc(gx,py+s*22,2.2,0,7); ctx.fill();
-    const wv=Math.sin(time*2.4+s)*2.5;
-    ctx.fillStyle=s<0?'#ff7d9c':'#7de08a';
+  // Zwei Fahnenstangen: eine am OBEREN Fahrbahnrand (links neben der Fahne),
+  // eine am UNTENEREN Fahrbahnrand (rechts). Die Stangen sind in x versetzt,
+  // damit sie als ZWEI getrennte Stangen lesen; die Fahne haengt zwischen
+  // ihren Spitzen ueber der Fahrbahn (D17 Aufgabe 23).
+  const farPX=gx-16, farB=gy-42, farT=farB-85;
+  const nearPX=gx+16, nearB=gy+42, nearT=nearB-85;
+  // Schatten an den Stangenfuessen
+  ctx.fillStyle='rgba(2,20,34,0.3)';
+  for(const p of [[farPX,farB],[nearPX,nearB]]){ ctx.beginPath(); ctx.ellipse(p[0],p[1]+2,6,2.6,0,0,7); ctx.fill(); }
+  // Fahne: Stoffband zwischen den beiden Spitzen (leicht wehend)
+  const ax=farPX, ay=farT, bx=nearPX, by=nearT;
+  const lx=bx-ax, ly=by-ay, ll=Math.hypot(lx,ly);
+  const nx=-ly/ll, ny=lx/ll;
+  const bw=11;
+  const bend=Math.sin(time*2.2)*3;
+  const bannerPath=()=>{
     ctx.beginPath();
-    ctx.moveTo(gx,py+s*22);
-    ctx.lineTo(gx+13,py+s*26+wv);
-    ctx.lineTo(gx,py+s*30);
-    ctx.closePath(); ctx.fill();
+    ctx.moveTo(ax+nx*bw,ay+ny*bw);
+    ctx.quadraticCurveTo((ax+bx)/2+nx*(bw+bend),(ay+by)/2+ny*(bw+bend),bx+nx*bw,by+ny*bw);
+    ctx.lineTo(bx-nx*bw,by-ny*bw);
+    ctx.quadraticCurveTo((ax+bx)/2-nx*(bw+bend),(ay+by)/2-ny*(bw+bend),ax-nx*bw,ay-ny*bw);
+    ctx.closePath();
+  };
+  bannerPath();
+  ctx.fillStyle='rgba(244,248,252,0.95)';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // Schachbrettmuster im eigenen Koordinatensystem der Fahne
+  ctx.translate((ax+bx)/2,(ay+by)/2);
+  ctx.rotate(Math.atan2(ly,lx));
+  ctx.fillStyle='rgba(30,44,58,0.92)';
+  const cs=10;
+  for(let r=0;r*cs<ll+cs;r++){
+    for(let c=0;c<3;c++){
+      if((r+c)%2!==0) continue;
+      ctx.fillRect(-ll/2+r*cs,-bw+c*cs,cs,cs);
+    }
+  }
+  ctx.restore();
+  // Pinke Umrandung laesst die Fahne als Zielfahne lesen
+  bannerPath();
+  ctx.strokeStyle='rgba(247,168,196,0.85)'; ctx.lineWidth=2;
+  ctx.stroke();
+  // Die Stangen selbst (an den Fahnenenden — die Fahne haengt dazwischen)
+  ctx.lineCap='round';
+  for(const p of [[farPX,farB,farT],[nearPX,nearB,nearT]]){
+    ctx.strokeStyle='#9db4c9'; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(p[0],p[2]); ctx.stroke();
+    ctx.fillStyle='#e8c86a';
+    ctx.beginPath(); ctx.arc(p[0],p[2],3,0,7); ctx.fill();
   }
   ctx.restore();
 }
 /* Vordergrund-Deko — wird in der Hauptschleife NACH den Gegnern
    gezeichnet (Start-Felsen + Zielflagge). */
 function drawForeground(){
-  drawCaveStart(26,140);
+  drawCaveStart(ROCK.x,ROCK.y);
   drawGoalFlag();
 }
 function shade(hex,amt){
@@ -2380,6 +2445,7 @@ function loop(now){
   // Zeichnen
   drawBackground();
   drawPath();
+  drawCaveMouth(ROCK.x,ROCK.y); // D17 (Aufgabe 22): Maul-Hintergrund VOR den Gegnern
   for(const t of towers) drawTower(t);
   const sorted=enemies.slice().sort((a,b)=>a.traveled-b.traveled);
   for(const e of sorted) drawEnemy(e);

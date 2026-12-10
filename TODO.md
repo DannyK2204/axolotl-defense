@@ -1,15 +1,12 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- Aufgaben 22-24 aus der ueberschriebenen Nutzer-Datei (10.12):
-  (22) Start-Felsen weiter ausserhalb des Bildschirms + Boden des
-  Hoehleneingangs frei (Fische muessen beim Rauschwimmen sichtbar
-  aus dem Felsen kommen) + Felsen-Bereich sperren (keine Axo-
-  Platzierung unter dem Felsen); (23) Zielfahne an zwei Fahnen-
-  stangen UEBER der Fahrbahn (Fische schwimmen drunter durch);
-  (24) Fische zaehlen am Ziel weiterhin Damage, schwimmen aber
-  weiter aus dem Bildschirm hinaus statt auf der Ziellinie zu
-  despawnen. (Mobile-Overlay-Fixes + KV-Reset-Check: DONE.)
+- (keine Blocker — ALLE 24 Aufgaben der Nutzer-Datei sind live
+  (12. Runde: 22-24, D17). Warten auf Nutzer-Feedback /
+  naechste Aufgabenliste. Standard-Loop bei Änderungen:
+  serve.py (Port 8000) -> Browser-Verifikation -> node --check
+  -> commit+push -> CF-Auto-Build -> axo_deploy_check.py ->
+  Live-Marker + sha256 (live==lokal).)
 
 ## NEXT
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
@@ -22,6 +19,14 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 10.12 (12. Runde): Aufgaben 22-24 (D17): Start-Felsen weiter
+  ausserhalb + Fische IM Maul sichtbar (Maul-Zweiteilung +
+  Clip) + Felsen als Bausperre; Zieltor (zwei Fahnenstangen,
+  Schachbrett-Fahne schwebend ueber der Fahrbahn, Fische
+  schwimmen drunter durch); geleakte Fische schwimmen aus dem
+  Bildschirm raus statt an der Linie zu despawnen (Schaden
+  bleibt). Pixel-Scan + Vision + Leak-Sampling + Live-Welle.
+  Details: PROJECT_STATE "12. Runde", DECISIONS D17.
 - 10.12 (11. Runde): Mobile-Overlay-Fixes (iPhone-Report, D16):
   Titel auf dem Handy entfernt (iOS-Statusleisten-Blur), Upgrade-
   Panel 16px+safe-area hoeher, "Neu starten" ohne doppeltes ❓

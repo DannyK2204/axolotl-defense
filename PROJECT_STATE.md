@@ -407,6 +407,40 @@ nach dem UTC-Reset erfolgreich nachgereichten alten Rekord
 (D15-Reconcile wirkt end-to-end). FlushTest per Admin-DELETE
 geraeumt (Ergebnis unten im Chat-Report).
 
+## Verifiziert 10.12 (12. Runde — Aufgaben 22-24: Start-Felsen, Zieltor, Leak-Verhalten)
+Nutzer-Datei 10.12 ueberschrieben (Aufgaben 22-24). Umsetzung (D17):
+- Aufgabe 22: ROCK={x:0,y:140} (vorher 26,140) — der Felsen steht
+  weiter ausserhalb des Bildschirmrands, mehr Spielfeld.
+  Hoehleneingang zweiteilig: drawCaveMouth() (Hintergrund-Pass,
+  VOR den Gegnern: dunkles Loch rx30/ry34 + Gradient) +
+  drawCaveStart() (Vordergrund-Pass: Felsenkoerper mit
+  Eingang als evenodd-Clip ausgeschnitten; Ueberhang-Lippe,
+  Randlicht, Geroell, Blasen darueber). canPlace():
+  elliptische Bausperre ((x/100)^2+((y-140)/94)^2 < 1).
+- Aufgabe 23: drawGoalFlag() = Zieltor — zwei Fahnenstangen an
+  den Fahrbahnraendern (gx-16/gx+16, Basen gy-42/gy+42, je 85px
+  hoch, goldene Kugeln), dazwischen eine wellige
+  Schachbrett-Fahne (diagonales Stoffband, rotiertes
+  Schachbrett-Fill, pinke Umrandung) UBER der Fahrbahn;
+  Boden-Schachbrettlinie (Schadenslinie, D14) unveraendert.
+  Fische schwimmen drunter durch (Vordergrund-Pass).
+- Aufgabe 24: updateEnemies() — Schaden einmalig an GOAL_DIST
+  (e.leaked), danach continues der Fisch in Richtung des
+  letzten Segments (P1->P2) weiter; Despawn erst ausserhalb
+  (x>W+70). Kein Sofort-Despawn mehr an der Linie.
+Verifiziert: node --check gruen; canPlace(60,200)/(40,80)=false,
+(150,80)/(60,220)=true; Leak-Sampling: Leben 100->99 EINMALIG,
+Fisch schwimmt weiter x 908->935(leaked)->962->990->1017->
+despawn (n=0); Pixel-Scan Zieltor: Stangen 79/79 + 79/79
+grauer Pixel, Goldkugeln 25/26, Fahne diagonal 10/10;
+Vision-Reads: Fisch IM dunklen Maul sichtbar (nicht unter dem
+Felsen), Felsen am Bildschirmrand verankert, Tor = zwei
+getrennte Stangen + schwebende Fahne, Fisch unterm Banner;
+Live-Welle 1: 5 Fische kommen aus der Hoehle (x 4..253 bei
+y=140), 0 JS-Fehler. Nebeneffekt (dokumentiert, akzeptiert):
+Wellenende ~1-2 s spaeter (letzte geleakte Fisch muss
+auschwimmen).
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
@@ -440,3 +474,4 @@ Datum | Meilenstein/Commit | Session-Stand (ca.) | Kumuliert (ca.)
 08.12 | Skins (authent. Modell+Morphs), Angriffs-Gesichter, Upgrade-Pips, Auto-Welle — browser-verifiziert | ~350 K (geschätzt) | ~600 K (geschätzt)
 09.12 | Cloud-Sync-Fix: Score-Queue + Reconcile + pendingClear gegen still verlorene Uploads (KV-Quota-503-Inzident) — Deploy 83b45a3, Queue-Hold browser-verifiziert | ~300 K (geschätzt) | ~900 K+ (geschätzt; Lücken der 09.12-Tagessessions 9./10. Runde nicht nachtragbar)
 10.12 | 11. Runde: Mobile-Overlay-Fixes (D16) + KV-Reset-Bestaetigung + FlushTest-Doku | ~300 K (geschätzt) | ~1200 K+ (geschätzt)
+10.12 | 12. Runde: Aufgaben 22-24 (D17) — Felsen/Maul/Platziersperre, Zieltor, Leak schwimmt raus — Pixel-Scan + Vision + Leak-Sampling + Live-Welle verifiziert | ~350 K (geschätzt) | ~1550 K+ (geschätzt)
