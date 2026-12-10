@@ -69,6 +69,11 @@
     background:var(--panel2); color:#eaf6ff; cursor:pointer;
   }
   #autoBtn.on{background:#2a8f52; border-color:#7de08a; box-shadow:0 0 10px rgba(125,224,138,0.4);}
+  /* D16: armed state for the restart button - red pulse instead of the old
+     question-mark glyph swap (that read as a SECOND red question mark next
+     to the info button on mobile; user report 10.12.). */
+  #newRunBtn.armed{background:#7a2f24; border-color:#ff9db0; box-shadow:0 0 10px rgba(255,125,110,0.55); animation:armedPulse 0.9s ease-in-out infinite;}
+  @keyframes armedPulse{50%{box-shadow:0 0 18px rgba(255,125,110,0.9);}}
   #panel{
     position:absolute; right:10px; top:10px; width:220px; background:#0a2f4aee; border:1px solid #2a7ab0;
     border-radius:12px; padding:10px; font-size:13px; display:none; backdrop-filter:blur(4px);
@@ -139,9 +144,12 @@
   }
   /* ---------- Smartphone / kleiner Screen ---------- */
   @media (max-width:700px){
-    body{padding:4px; gap:5px;}
-    h1{font-size:15px;}
-    h1 small{display:none;}
+    body{padding:4px; gap:5px; padding-top:calc(4px + env(safe-area-inset-top,0px));}
+    /* D16: the iOS status-bar frosted band washed out the title's top
+       ("weisser Blur"). Remove the decorative title on phones (user:
+       "entweder entfernen oder anpassen") - the game area carries the
+       identity, and the space goes back to the play field. */
+    h1{display:none;}
     #topbar{font-size:13px; gap:6px; padding:6px 8px; border-radius:9px;}
     .stat{padding:7px 11px; gap:5px; border-radius:8px; font-size:13.5px;}
     #gamearea{width:99vw;}
@@ -160,7 +168,7 @@
        viewport bottom (over the card bar) so the WHOLE play field and the
        axolotl's range ring stay visible; upgrade paths and the action
        buttons sit side by side to keep it short. */
-    #panel{position:fixed; left:6px; right:6px; top:auto; bottom:6px; width:auto; padding:8px 10px; font-size:13px;
+    #panel{position:fixed; left:6px; right:6px; top:auto; bottom:calc(16px + env(safe-area-inset-bottom,0px)); width:auto; padding:8px 10px; font-size:13px;
       max-height:46vh; overflow-y:auto; box-shadow:0 -8px 26px rgba(0,0,0,0.55); z-index:40;}
     #panel .upgRow{display:flex; gap:6px;}
     #panel .upgRow .row{flex:1 1 0; min-width:0;}
@@ -571,6 +579,9 @@ function reset(){
   // nicht starten - erst ein Browser-Reload hat geholfen.
   const sb=document.getElementById('startBtn');
   sb.disabled=false; sb.textContent='▶ Welle 1 starten';
+  // (D16): clear the armed restart state on EVERY restart path so the button
+  // never keeps its armed look after a reset.
+  newRunArm=0; document.getElementById('newRunBtn').classList.remove('armed');
 }
 function restart(){ reset(); }
 
@@ -1091,17 +1102,22 @@ document.getElementById('boardBtn').onclick=openBoard;
 document.getElementById('boardClose').onclick=function(){ document.getElementById('boardModal').style.display='none'; };
 document.getElementById('infoBtn').onclick=function(){ document.getElementById('infoModal').style.display='flex'; };
 document.getElementById('infoClose').onclick=function(){ document.getElementById('infoModal').style.display='none'; };
-// Neu starten: einmal klicken = arms, zweiter Klick innerhalb 2,5 s = wirklich
+// Restart button: first click = armed (red pulse + hint float), second click
+// within 2.5 s = really restart. D16: no glyph swap to a question mark any
+// more - on phones that read as a SECOND red question mark next to the info
+// button (user report 10.12.).
 let newRunArm=0;
 document.getElementById('newRunBtn').onclick=function(){
   const now=Date.now();
+  const btn=this;
   if(now-newRunArm<2500){
-    newRunArm=0; this.textContent='🔄';
+    newRunArm=0; btn.classList.remove('armed');
     clearSave(); reset();
     floats.push({x:W/2,y:H/2-70,txt:'🔄 Neues Spiel angefangen — viel Erfolg!',t:2.5,big:true});
   } else {
-    newRunArm=now; this.textContent='❓';
-    setTimeout(function(){ if(Date.now()-newRunArm>=2400) document.getElementById('newRunBtn').textContent='🔄'; },2600);
+    newRunArm=now; btn.classList.add('armed');
+    floats.push({x:W/2,y:H/2-70,txt:'🔄 Erneut antippen = Spiel neu starten',t:2.2,big:true});
+    setTimeout(function(){ if(Date.now()-newRunArm>=2400){ newRunArm=0; btn.classList.remove('armed'); } },2600);
   }
 };
 document.getElementById('boardRename').onclick=function(){

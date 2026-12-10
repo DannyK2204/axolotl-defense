@@ -370,6 +370,43 @@ Admin-DELETE weg. Nutzer-Sync danach automatisch beim naechsten
 Oeffnen (vorausgesetzt der Handy-Record ist hoeher als 199 —
 die Liste zeigt das Allzeithoch pro Name).
 
+## Verifiziert 10.12 (11. Runde — Mobile-Overlay-Fixes, Nutzer-Report iPhone)
+Nutzer-Report (Handy-Screenshot 09.12 17:00, Welle 31, im Repo:
+screenshot_2026-12-09_mobile-welle31-tinten-axo.jpg): drei
+Darstellungsprobleme auf dem iPhone. Diagnose + Fix (D16):
+1. Titel "Axolotl Defense" hinter weissem Blur: das iOS-Status-
+   Balken-Frosted-Band lag ueber dem oberen Rand; die h1 (rein
+   dekorativ) sass genau darunter. Fix: h1{display:none} in der
+   Mobile-Media-Query (Desktop unveraendert) + body padding-
+   top:calc(4px+env(safe-area-inset-top)) fuer Fullscreen-/
+   Home-Bildschirm-Betrieb.
+2. Upgrade-Panel (Bottom-Sheet) mit den beiden unteren Ecken am
+   bzw. unter dem Bildschirmrand. Fix: bottom 6px ->
+   calc(16px+env(safe-area-inset-bottom)) — "leicht hoeher
+   setzen" (Nutzer-Wunsch) + Home-Indicator-bewusst.
+3. Nach "Neu starten" (🔄, 2-Klick-Armierung aus D11) standen
+   ZWEI rote Fragezeichen da: der Arm-Zustand tauschte das
+   Glyph auf ❓ — direkt neben dem ❓ des Info-Buttons. Fix:
+   Glyph bleibt 🔄; stattdessen rote Puls-Klasse .armed (CSS
+   armedPulse) + Hinweis-Float "Erneut antippen = Spiel neu
+   starten"; reset() loescht den Arm-Zustand auf JEDEM
+   Restart-Pfad; der 2.6-s-Timeout hebelt weiter automatich aus.
+Verifiziert (Browser, 390x844-Emulation, via serve.py): h1
+display=none (Mobile) / block (Desktop); Topbar enthaelt genau
+EIN ❓ (Info-Button); Klick 1 -> armed-Klasse + Glyph 🔄 +
+Hinweis-Float; Klick 2 -> Reset (round 0, lives 100), armed weg;
+armed + reset() -> armed weg; Timeout-Release -> armed weg;
+Panel position fixed, 16px ueber viewport-Unterrand (env=0 in
+Emulation; auf echten iPhones +~34 px Home-Indicator); 0
+JS-Fehler. node --check gruen.
+KV-Write-Reset (offener Punkt der Cloud-Sync-Runde): bestaetigt
+— POST /api/scores (FlushTest L250) -> HTTP 200 (Server-Zeit-
+stempel 10.12 00:15Z); Board zeigte zusaetzlich "Danny L199"
+mit Server-Zeitstempel 10.12 00:20Z — konsistent mit einem
+nach dem UTC-Reset erfolgreich nachgereichten alten Rekord
+(D15-Reconcile wirkt end-to-end). FlushTest per Admin-DELETE
+geraeumt (Ergebnis unten im Chat-Report).
+
 ## Infrastruktur (Details: UEBERGABE.md)
 GitHub-Repo (einzige Wahrheit) → Cloudflare Pages (Auto-Build bei Push) →
 KV-Namespace "axolotl-scores" (Binding "SCORES") → Pages-Function
@@ -402,3 +439,4 @@ Datum | Meilenstein/Commit | Session-Stand (ca.) | Kumuliert (ca.)
 08.12 | Setup: Klon, Projekt-Doku, serve.py, Live-Verifikation | ~250 K (geschätzt) | ~250 K (geschätzt)
 08.12 | Skins (authent. Modell+Morphs), Angriffs-Gesichter, Upgrade-Pips, Auto-Welle — browser-verifiziert | ~350 K (geschätzt) | ~600 K (geschätzt)
 09.12 | Cloud-Sync-Fix: Score-Queue + Reconcile + pendingClear gegen still verlorene Uploads (KV-Quota-503-Inzident) — Deploy 83b45a3, Queue-Hold browser-verifiziert | ~300 K (geschätzt) | ~900 K+ (geschätzt; Lücken der 09.12-Tagessessions 9./10. Runde nicht nachtragbar)
+10.12 | 11. Runde: Mobile-Overlay-Fixes (D16) + KV-Reset-Bestaetigung + FlushTest-Doku | ~300 K (geschätzt) | ~1200 K+ (geschätzt)

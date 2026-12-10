@@ -1,11 +1,15 @@
 # TODO — Axolotl Defense
 
 ## NOW
-- (keine Blocker — 10. Runde + Cloud-Sync-Fix live. CRON-CHECK
-  ~01:10 MEZ: KV-Write-Reset bestaetigen, Queue-Drain pruefen,
-  FlushTest per Admin-DELETE raeumen — Details PROJECT_STATE
-  „Cloud-Sync-Fix". Danach: Nutzer-Sync automatisch beim
-  naechsten Oeffnen des Spiels.)
+- Aufgaben 22-24 aus der ueberschriebenen Nutzer-Datei (10.12):
+  (22) Start-Felsen weiter ausserhalb des Bildschirms + Boden des
+  Hoehleneingangs frei (Fische muessen beim Rauschwimmen sichtbar
+  aus dem Felsen kommen) + Felsen-Bereich sperren (keine Axo-
+  Platzierung unter dem Felsen); (23) Zielfahne an zwei Fahnen-
+  stangen UEBER der Fahrbahn (Fische schwimmen drunter durch);
+  (24) Fische zaehlen am Ziel weiterhin Damage, schwimmen aber
+  weiter aus dem Bildschirm hinaus statt auf der Ziellinie zu
+  despawnen. (Mobile-Overlay-Fixes + KV-Reset-Check: DONE.)
 
 ## NEXT
 - PAT für GitHub läuft am **07.01.2027** ab — dann neues Token erstellen
@@ -18,6 +22,14 @@
   Cloudflare zeigen lassen — Adresse bleibt bei Hoster-Wechsel stabil.
 
 ## DONE
+- 10.12 (11. Runde): Mobile-Overlay-Fixes (iPhone-Report, D16):
+  Titel auf dem Handy entfernt (iOS-Statusleisten-Blur), Upgrade-
+  Panel 16px+safe-area hoeher, "Neu starten" ohne doppeltes ❓
+  (rote Puls-Armierung + Hinweis-Float statt Glyph-Wechsel).
+  Browser-verifiziert (390x844). KV-Write-Reset bestaetigt
+  (POST 200), Phone-Queue hat nachgereicht (Danny L199 @ 00:20Z),
+  FlushTest per Admin-DELETE geraeumt. Details: PROJECT_STATE
+  "11. Runde", DECISIONS D16.
 - 09.12 (Abend): Cloud-Sync-Fix — Score-Queue + Reconcile +
   pendingClear gegen still verlorene Uploads (Ursache: KV-Quota-
   503 morgens; Handy-Run erreichen die Bestenliste nicht mehr).

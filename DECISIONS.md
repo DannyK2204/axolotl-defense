@@ -265,3 +265,28 @@ Musik ohne Pfeifen, weisser Rand um Tintenfleck.** User-Feedback
    Write-Kontingent verdoppelt. Nebeneffekt dokumentiert: das
    Board zeigt das Allzeithoch pro Name — ein Run unter 199
    ändert nichts, auch wenn er hochlaeuft.
+
+   **D16 (10.12): Mobile-Overlay-Fixes — drei Nutzer-Reports
+   vom iPhone** (Screenshot 09.12 17:00, Welle 31; im Repo als
+   screenshot_2026-12-09_mobile-welle31-tinten-axo.jpg
+   abgelegt). (1) Der Titel ueber dem Spiel stand hinter dem
+   Frosted-Band der iOS-Statusleiste ("weisser Blur") — die h1
+   ist rein dekorativ und wird auf Smartphones (max-width:
+   700px) entfernt; zusaetzlich body padding-top:calc(4px+env
+   (safe-area-inset-top)), damit der Inhalt im Fullscreen-/
+   Home-Bildschirm-Betrieb unter der Statusleiste startet.
+   (2) Das Upgrade-Panel (Mobile-Bottom-Sheet) stand mit seinen
+   beiden unteren Ecken am/unter dem Bildschirmrand — bottom
+   6px -> calc(16px+env(safe-area-inset-bottom)); Hoehersetzen
+   war der Wunsch des Nutzers ("leicht hoeher setzen ist
+   wahrscheinlich am einfachsten"). (3) Der Neu-Start-Button
+   (🔄, 2-Klick-Armierung aus D11) wechselte im Arm-Zustand zu
+   ❓ — auf dem Handy las sich das als ZWEITES rotes Frage-
+   zeichen direkt neben dem ❓ des Info-Buttons ("es stehen dann
+   2 rote fragezeichen da"). Entscheidung: Glyph bleibt 🔄,
+   stattdessen rote Puls-Klasse .armed (CSS armedPulse) +
+   Hinweis-Float "Erneut antippen = Spiel neu starten"; reset()
+   raeumt den Arm-Zustand auf JEDEM Restart-Pfad auf; der
+   2.6-s-Timeout hebelt weiter automatich aus. Alle drei Fixes
+   in der Browser-Emulation (390x844) verifiziert — Details:
+   PROJECT_STATE "11. Runde".
